@@ -5,6 +5,8 @@ package org.thingsboard.server.service.cloud.rpc.processor;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
+import com.google.common.util.concurrent.MoreExecutors;
+import com.google.common.util.concurrent.SettableFuture;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.thingsboard.common.util.JacksonUtil;
@@ -35,14 +37,22 @@ import org.thingsboard.server.gen.edge.v1.UplinkMsg;
 import org.thingsboard.server.service.edge.rpc.processor.BaseEdgeProcessor;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
 @Component
 @Slf4j
 public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
+
+    static final int ENTITY_GROUP_REMOVE_BATCH_SIZE = 10;
+
+    private final ConcurrentMap<EntityGroupId, ListenableFuture<Void>> entityGroupRemovalsInProgress = new ConcurrentHashMap<>();
 
     private final Lock entityGroupCreationLock = new ReentrantLock();
 
@@ -99,22 +109,55 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
     }
 
     private ListenableFuture<Void> findAllGroupEntitiesAndRemoveIfRequired(TenantId tenantId, EntityGroupId entityGroupId) {
+        // the cloud sends a downlink again if the edge does not answer in time: join the removal that is in progress
+        SettableFuture<Void> removalFuture = SettableFuture.create();
+        ListenableFuture<Void> removalInProgress = entityGroupRemovalsInProgress.putIfAbsent(entityGroupId, removalFuture);
+        if (removalInProgress != null) {
+            log.debug("[{}] Removal of entity group [{}] is already in progress", tenantId, entityGroupId);
+            return removalInProgress;
+        }
+        removalFuture.addListener(() -> entityGroupRemovalsInProgress.remove(entityGroupId, removalFuture), MoreExecutors.directExecutor());
+        removalFuture.setFuture(Futures.submitAsync(() -> removeAllGroupEntitiesAndGroup(tenantId, entityGroupId), MoreExecutors.directExecutor()));
+        return removalFuture;
+    }
+
+    private ListenableFuture<Void> removeAllGroupEntitiesAndGroup(TenantId tenantId, EntityGroupId entityGroupId) {
         ListenableFuture<List<EntityId>> entityIdsFuture = edgeCtx.getEntityGroupService().findAllEntityIdsAsync(tenantId, entityGroupId, new TimePageLink(Integer.MAX_VALUE));
 
         return Futures.transformAsync(entityIdsFuture, entityIds -> {
-            List<ListenableFuture<Void>> deleteEntitiesFutures = new ArrayList<>();
-            if (entityIds != null && !entityIds.isEmpty()) {
-                for (EntityId entityId : entityIds) {
-                    deleteEntitiesFutures.add(removeIfOnlyInAllGroup(tenantId, entityId, entityGroupId));
-                }
-            }
-            ListenableFuture<List<Void>> allFuture = Futures.allAsList(deleteEntitiesFutures);
+            List<EntityId> groupEntityIds = entityIds != null ? entityIds : Collections.emptyList();
+            AtomicInteger failedCount = new AtomicInteger();
+            ListenableFuture<Void> removeFuture = removeIfOnlyInAllGroupInBatches(tenantId, entityGroupId, groupEntityIds, 0, failedCount);
 
-            return Futures.transform(allFuture, all -> {
+            return Futures.transform(removeFuture, v -> {
+                if (failedCount.get() > 0) {
+                    // keep the group: the next unassign of this group from the edge removes the remaining entities
+                    throw new RuntimeException(String.format("[%s] Failed to remove %d of %d entities of entity group [%s]. Entity group is not removed",
+                            tenantId, failedCount.get(), groupEntityIds.size(), entityGroupId));
+                }
                 edgeCtx.getEntityGroupService().deleteEntityGroup(tenantId, entityGroupId);
                 return null;
             }, dbCallbackExecutorService);
         }, dbCallbackExecutorService);
+    }
+
+    // Removes the entities in batches: a large group must not start one DB call per entity at the same time
+    private ListenableFuture<Void> removeIfOnlyInAllGroupInBatches(TenantId tenantId, EntityGroupId entityGroupId, List<EntityId> entityIds,
+                                                                int fromIndex, AtomicInteger failedCount) {
+        if (fromIndex >= entityIds.size()) {
+            return Futures.immediateFuture(null);
+        }
+        int toIndex = Math.min(fromIndex + ENTITY_GROUP_REMOVE_BATCH_SIZE, entityIds.size());
+        List<ListenableFuture<Void>> batchFutures = new ArrayList<>();
+        for (EntityId entityId : entityIds.subList(fromIndex, toIndex)) {
+            batchFutures.add(Futures.catching(removeIfOnlyInAllGroup(tenantId, entityId, entityGroupId), Exception.class, e -> {
+                log.warn("[{}] Failed to remove entity [{}] of entity group [{}]: {}", tenantId, entityId, entityGroupId, e.getMessage());
+                failedCount.incrementAndGet();
+                return null;
+            }, dbCallbackExecutorService));
+        }
+        return Futures.transformAsync(Futures.allAsList(batchFutures),
+                v -> removeIfOnlyInAllGroupInBatches(tenantId, entityGroupId, entityIds, toIndex, failedCount), dbCallbackExecutorService);
     }
 
     private ListenableFuture<Void> removeIfOnlyInAllGroup(TenantId tenantId, EntityId entityId, EntityGroupId entityGroupId) {
