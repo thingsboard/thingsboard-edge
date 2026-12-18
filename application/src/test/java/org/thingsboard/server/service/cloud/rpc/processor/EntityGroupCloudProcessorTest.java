@@ -344,6 +344,28 @@ public class EntityGroupCloudProcessorTest {
         verify(entityGroupService, times(1)).deleteEntityGroup(tenantId, entityGroupId);
     }
 
+    @Test
+    public void testRemovalAfterAssignStartsWhenTheStaleRemovalCompletes() throws Exception {
+        List<EntityId> deviceIds = createDeviceIds(25);
+        when(entityGroupService.findAllEntityIdsAsync(eq(tenantId), eq(entityGroupId), any())).thenReturn(Futures.immediateFuture(deviceIds));
+        stubPendingGroupLookups();
+
+        ListenableFuture<Void> staleRemoval = processor.processEntityGroupMsgFromCloud(tenantId, createGroupDeletedMsg(entityGroupId));
+        assertThat(groupLookups).hasSize(EntityGroupCloudProcessor.ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT);
+        processor.processEntityGroupMsgFromCloud(tenantId, createGroupCreatedMsg()).get();
+        ListenableFuture<Void> removal = processor.processEntityGroupMsgFromCloud(tenantId, createGroupDeletedMsg(entityGroupId));
+
+        verify(entityGroupService, times(1)).findAllEntityIdsAsync(eq(tenantId), eq(entityGroupId), any());
+        assertThat(groupLookups).hasSize(EntityGroupCloudProcessor.ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT);
+
+        completeGroupLookups(entityId -> List.of(groupAllId, entityGroupId));
+        staleRemoval.get();
+        removal.get();
+        verify(entityGroupService, times(2)).findAllEntityIdsAsync(eq(tenantId), eq(entityGroupId), any());
+        verify(deviceService, times(deviceIds.size())).deleteDevice(eq(tenantId), any(DeviceId.class));
+        verify(entityGroupService, times(1)).deleteEntityGroup(tenantId, entityGroupId);
+    }
+
     private void stubPendingGroupLookups() {
         when(entityGroupService.findEntityGroupsForEntityAsync(eq(tenantId), any())).thenAnswer(invocation -> {
             SettableFuture<List<EntityGroupId>> future = SettableFuture.create();

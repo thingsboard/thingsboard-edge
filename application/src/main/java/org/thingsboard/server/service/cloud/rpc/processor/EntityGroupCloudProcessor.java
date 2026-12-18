@@ -3,7 +3,6 @@
 package org.thingsboard.server.service.cloud.rpc.processor;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.google.common.util.concurrent.AsyncCallable;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
@@ -40,14 +39,10 @@ import org.thingsboard.server.service.edge.rpc.processor.BaseEdgeProcessor;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -59,14 +54,7 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
     static final int ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT = 10;
 
     private final ConcurrentMap<EntityGroupId, EntityGroupRemoval> entityGroupRemovalsInProgress = new ConcurrentHashMap<>();
-
-    // Sequence number of the latest assign (ENTITY_CREATED/UPDATED) of each entity group: a removal that started before it is stale
-    private final AtomicLong entityGroupAssignSeq = new AtomicLong();
-    private final ConcurrentMap<EntityGroupId, Long> entityGroupLastAssignSeq = new ConcurrentHashMap<>();
-
-    private final Queue<Runnable> pendingEntityRemovals = new ConcurrentLinkedQueue<>();
-    private final AtomicInteger entityRemovalsInFlight = new AtomicInteger();
-    private final AtomicBoolean entityRemovalsStarting = new AtomicBoolean();
+    private final ConcurrencyLimiter entityRemovalLimiter = new ConcurrencyLimiter(ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT);
 
     private final Lock entityGroupCreationLock = new ReentrantLock();
 
@@ -88,25 +76,17 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
                 case ENTITY_UPDATED_RPC_MESSAGE:
                     entityGroupCreationLock.lock();
                     try {
-                        // a removal of this group that is in progress becomes stale: it stops and keeps the group
-                        entityGroupLastAssignSeq.put(entityGroupId, entityGroupAssignSeq.incrementAndGet());
+                        EntityGroupRemoval removalInProgress = entityGroupRemovalsInProgress.get(entityGroupId);
+                        if (removalInProgress != null) {
+                            removalInProgress.markStale();
+                        }
                         edgeCtx.getEntityGroupService().saveEntityGroup(tenantId, entityGroup.getOwnerId(), entityGroup, false);
                     } finally {
                         entityGroupCreationLock.unlock();
                     }
                     break;
                 case ENTITY_DELETED_RPC_MESSAGE:
-                    long removalSeq = entityGroupAssignSeq.get();
-                    ListenableFuture<EntityGroup> entityGroupByIdAsyncFuture = edgeCtx.getEntityGroupService().findEntityGroupByIdAsync(tenantId, entityGroupId);
-                    ListenableFuture<Void> deleteFuture = Futures.transformAsync(entityGroupByIdAsyncFuture, entityGroupFromDb -> {
-                        if (entityGroupFromDb != null) {
-                            return findAllGroupEntitiesAndRemoveIfRequired(tenantId, entityGroupId, removalSeq);
-                        } else {
-                            log.trace("[{}] Entity group was not found [{}]", tenantId, entityGroupUpdateMsg);
-                            return Futures.immediateFuture(null);
-                        }
-                    }, dbCallbackExecutorService);
-                    futures.add(deleteFuture);
+                    futures.add(startOrJoinRemoval(tenantId, entityGroupId));
                     break;
                 case UNRECOGNIZED:
                     return handleUnsupportedMsgType(entityGroupUpdateMsg.getMsgType());
@@ -125,30 +105,30 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
         return Futures.transform(Futures.allAsList(futures), voids -> null, dbCallbackExecutorService);
     }
 
-    private ListenableFuture<Void> findAllGroupEntitiesAndRemoveIfRequired(TenantId tenantId, EntityGroupId entityGroupId, long removalSeq) {
-        EntityGroupRemoval newRemoval = new EntityGroupRemoval(removalSeq, SettableFuture.create());
-        EntityGroupRemoval[] staleRemoval = new EntityGroupRemoval[1];
-        EntityGroupRemoval removal = entityGroupRemovalsInProgress.compute(entityGroupId, (id, removalInProgress) -> {
-            if (removalInProgress != null && !isAssignedAfter(id, removalInProgress.seq())) {
-                return removalInProgress;
-            }
-            staleRemoval[0] = removalInProgress;
-            return newRemoval;
-        });
-        if (removal != newRemoval) {
+    private ListenableFuture<Void> startOrJoinRemoval(TenantId tenantId, EntityGroupId entityGroupId) {
+        SettableFuture<Void> future = SettableFuture.create();
+        EntityGroupRemoval removal = entityGroupRemovalsInProgress.compute(entityGroupId, (id, removalInProgress) ->
+                removalInProgress != null && !removalInProgress.isStale() ? removalInProgress : new EntityGroupRemoval(future, removalInProgress));
+
+        if (removal.future() != future) {
             // the cloud sends a downlink again if the edge does not answer in time: join the removal that is in progress
             log.debug("[{}] Removal of entity group [{}] is already in progress", tenantId, entityGroupId);
             return removal.future();
         }
-        // a stale removal of this group stops without removing the group: start this removal after it
-        ListenableFuture<Void> previousRemoval = staleRemoval[0] != null ? staleRemoval[0].future() : Futures.immediateVoidFuture();
-        newRemoval.future().addListener(() -> entityGroupRemovalsInProgress.remove(entityGroupId, newRemoval), MoreExecutors.directExecutor());
-        newRemoval.future().setFuture(Futures.whenAllComplete(previousRemoval)
-                .callAsync(() -> removeAllGroupEntitiesAndGroup(tenantId, entityGroupId, removalSeq), MoreExecutors.directExecutor()));
-        return newRemoval.future();
+        future.addListener(() -> entityGroupRemovalsInProgress.remove(entityGroupId, removal), MoreExecutors.directExecutor());
+
+        future.setFuture(Futures.whenAllComplete(removal.previous()).callAsync(() -> Futures.transformAsync(
+                edgeCtx.getEntityGroupService().findEntityGroupByIdAsync(tenantId, entityGroupId), entityGroup -> {
+                    if (entityGroup == null) {
+                        log.trace("[{}] Entity group [{}] was not found", tenantId, entityGroupId);
+                        return Futures.immediateVoidFuture();
+                    }
+                    return removeAllGroupEntitiesAndGroup(tenantId, entityGroupId, removal);
+                }, dbCallbackExecutorService), MoreExecutors.directExecutor()));
+        return future;
     }
 
-    private ListenableFuture<Void> removeAllGroupEntitiesAndGroup(TenantId tenantId, EntityGroupId entityGroupId, long removalSeq) {
+    private ListenableFuture<Void> removeAllGroupEntitiesAndGroup(TenantId tenantId, EntityGroupId entityGroupId, EntityGroupRemoval removal) {
         ListenableFuture<List<EntityId>> entityIdsFuture = edgeCtx.getEntityGroupService().findAllEntityIdsAsync(tenantId, entityGroupId, new TimePageLink(Integer.MAX_VALUE));
 
         return Futures.transformAsync(entityIdsFuture, entityIds -> {
@@ -156,8 +136,8 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
             AtomicInteger failedCount = new AtomicInteger();
             List<ListenableFuture<Void>> removeFutures = new ArrayList<>(groupEntityIds.size());
             for (EntityId entityId : groupEntityIds) {
-                ListenableFuture<Void> removeFuture = submitEntityRemoval(() -> isAssignedAfter(entityGroupId, removalSeq) ?
-                        Futures.immediateVoidFuture() : removeIfOnlyInAllGroup(tenantId, entityId, entityGroupId, removalSeq));
+                ListenableFuture<Void> removeFuture = entityRemovalLimiter.submit(() -> removal.isStale() ?
+                        Futures.immediateVoidFuture() : removeIfOnlyInAllGroup(tenantId, entityId, entityGroupId, removal));
                 removeFutures.add(Futures.catching(removeFuture, Exception.class, e -> {
                     log.warn("[{}] Failed to remove entity [{}] of entity group [{}]: {}", tenantId, entityId, entityGroupId, e.getMessage());
                     failedCount.incrementAndGet();
@@ -169,7 +149,7 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
                 // the lock makes the check and the delete atomic with respect to an assign of the group
                 entityGroupCreationLock.lock();
                 try {
-                    if (isAssignedAfter(entityGroupId, removalSeq)) {
+                    if (removal.isStale()) {
                         log.info("[{}] Entity group [{}] was assigned to the edge again while it was being removed. Entity group is not removed", tenantId, entityGroupId);
                         return null;
                     }
@@ -179,7 +159,6 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
                                 tenantId, failedCount.get(), groupEntityIds.size(), entityGroupId));
                     }
                     edgeCtx.getEntityGroupService().deleteEntityGroup(tenantId, entityGroupId);
-                    entityGroupLastAssignSeq.remove(entityGroupId);
                 } finally {
                     entityGroupCreationLock.unlock();
                 }
@@ -188,16 +167,11 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
         }, dbCallbackExecutorService);
     }
 
-    private boolean isAssignedAfter(EntityGroupId entityGroupId, long removalSeq) {
-        Long lastAssignSeq = entityGroupLastAssignSeq.get(entityGroupId);
-        return lastAssignSeq != null && lastAssignSeq > removalSeq;
-    }
-
-    private ListenableFuture<Void> removeIfOnlyInAllGroup(TenantId tenantId, EntityId entityId, EntityGroupId entityGroupId, long removalSeq) {
+    private ListenableFuture<Void> removeIfOnlyInAllGroup(TenantId tenantId, EntityId entityId, EntityGroupId entityGroupId, EntityGroupRemoval removal) {
         ListenableFuture<List<EntityGroupId>> entityGroupsForEntityFuture = edgeCtx.getEntityGroupService().findEntityGroupsForEntityAsync(tenantId, entityId);
         return Futures.transform(entityGroupsForEntityFuture, entityGroupIds -> {
             if (entityGroupIds != null && entityGroupIds.contains(entityGroupId) && entityGroupIds.size() == 2
-                    && !isAssignedAfter(entityGroupId, removalSeq)) {
+                    && !removal.isStale()) {
                 try {
                     cloudSynchronizationManager.getSync().set(true);
                     deleteEntityById(tenantId, entityId);
@@ -207,43 +181,6 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
             }
             return null;
         }, dbCallbackExecutorService);
-    }
-
-    // Queues the removal of an entity and starts it when fewer than ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT removals are in flight
-    private ListenableFuture<Void> submitEntityRemoval(AsyncCallable<Void> entityRemoval) {
-        SettableFuture<Void> result = SettableFuture.create();
-        pendingEntityRemovals.add(() -> {
-            ListenableFuture<Void> future = Futures.submitAsync(entityRemoval, MoreExecutors.directExecutor());
-            future.addListener(() -> {
-                entityRemovalsInFlight.decrementAndGet();
-                startPendingEntityRemovals();
-            }, MoreExecutors.directExecutor());
-            result.setFuture(future);
-        });
-        startPendingEntityRemovals();
-        return result;
-    }
-
-    private void startPendingEntityRemovals() {
-        // one thread at a time starts the pending removals, so a removal that completes at once does not start the next one recursively
-        while (entityRemovalsStarting.compareAndSet(false, true)) {
-            try {
-                while (entityRemovalsInFlight.get() < ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT) {
-                    Runnable entityRemoval = pendingEntityRemovals.poll();
-                    if (entityRemoval == null) {
-                        break;
-                    }
-                    entityRemovalsInFlight.incrementAndGet();
-                    entityRemoval.run();
-                }
-            } finally {
-                entityRemovalsStarting.set(false);
-            }
-            // a removal may have completed or been queued by another thread before the flag was cleared
-            if (pendingEntityRemovals.isEmpty() || entityRemovalsInFlight.get() >= ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT) {
-                return;
-            }
-        }
     }
 
     private void deleteEntityById(TenantId tenantId, EntityId entityId) {
@@ -295,7 +232,34 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
         return builder.build();
     }
 
-    private record EntityGroupRemoval(long seq, SettableFuture<Void> future) {
+    private static final class EntityGroupRemoval {
+
+        private final SettableFuture<Void> future;
+        private final ListenableFuture<Void> previous;
+        // set when the group is assigned to the edge again: the removal skips its remaining entities and keeps the group
+        private volatile boolean stale;
+
+        EntityGroupRemoval(SettableFuture<Void> future, EntityGroupRemoval staleRemoval) {
+            this.future = future;
+            this.previous = staleRemoval != null ? staleRemoval.future() : Futures.immediateVoidFuture();
+        }
+
+        SettableFuture<Void> future() {
+            return future;
+        }
+
+        ListenableFuture<Void> previous() {
+            return previous;
+        }
+
+        boolean isStale() {
+            return stale;
+        }
+
+        void markStale() {
+            stale = true;
+        }
+
     }
 
 }
