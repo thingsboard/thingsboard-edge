@@ -132,6 +132,9 @@ cloud:
   reconnect_jitter_factor: "${CLOUD_RECONNECT_JITTER_FACTOR:0.15}"
   # Timeout in seconds for packaging uplink data to the cloud
   uplink_pack_timeout_sec: "${CLOUD_UPLINK_PACK_TIMEOUT_SEC:60}"
+  # Maximum number of entities that the removals of unassigned entity groups delete at a time, shared by all groups.
+  # Keep it well below the DB connection pool size (SPRING_DATASOURCE_MAXIMUM_POOL_SIZE); must be at least 1
+  entity_group_removal_max_entities_in_flight: "${CLOUD_ENTITY_GROUP_REMOVAL_MAX_ENTITIES_IN_FLIGHT:10}"
   rpc:
     # Hostname or IP of the ThingsBoard platform, e.g. thingsboard.cloud, demo.thingsboard.io, X.X.X.X or localhost
     host: "${CLOUD_RPC_HOST:localhost}"

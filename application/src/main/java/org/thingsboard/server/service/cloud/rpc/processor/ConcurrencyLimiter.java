@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 package org.thingsboard.server.service.cloud.rpc.processor;
 
+import com.google.common.base.Preconditions;
 import com.google.common.util.concurrent.AsyncCallable;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -22,13 +23,14 @@ final class ConcurrencyLimiter {
     private final AtomicBoolean starting = new AtomicBoolean();
 
     ConcurrencyLimiter(int maxInFlight) {
+        Preconditions.checkArgument(maxInFlight > 0, "maxInFlight must be positive: %s", maxInFlight);
         this.maxInFlight = maxInFlight;
     }
 
-    ListenableFuture<Void> submit(AsyncCallable<Void> task) {
-        SettableFuture<Void> result = SettableFuture.create();
+    <T> ListenableFuture<T> submit(AsyncCallable<T> task) {
+        SettableFuture<T> result = SettableFuture.create();
         pending.add(() -> {
-            ListenableFuture<Void> future = Futures.submitAsync(task, MoreExecutors.directExecutor());
+            ListenableFuture<T> future = Futures.submitAsync(task, MoreExecutors.directExecutor());
             future.addListener(() -> {
                 inFlight.decrementAndGet();
                 startPending();

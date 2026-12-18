@@ -7,7 +7,9 @@ import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 import com.google.common.util.concurrent.SettableFuture;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.thingsboard.common.util.JacksonUtil;
 import org.thingsboard.server.common.data.Dashboard;
@@ -51,12 +53,18 @@ import java.util.concurrent.locks.ReentrantLock;
 public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
 
     // The limit is shared by the removals of all entity groups: unassigning many groups at once must not exhaust the DB connection pool
-    static final int ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT = 10;
+    @Value("${cloud.entity_group_removal_max_entities_in_flight:10}")
+    private int entityGroupRemovalMaxEntitiesInFlight;
 
     private final ConcurrentMap<EntityGroupId, EntityGroupRemoval> entityGroupRemovalsInProgress = new ConcurrentHashMap<>();
-    private final ConcurrencyLimiter entityRemovalLimiter = new ConcurrencyLimiter(ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT);
+    private ConcurrencyLimiter entityRemovalLimiter;
 
-    private final Lock entityGroupCreationLock = new ReentrantLock();
+    private final Lock entityGroupAssignmentLock = new ReentrantLock();
+
+    @PostConstruct
+    public void initEntityRemovalLimiter() {
+        entityRemovalLimiter = new ConcurrencyLimiter(entityGroupRemovalMaxEntitiesInFlight);
+    }
 
     public ListenableFuture<Void> processEntityGroupMsgFromCloud(TenantId tenantId, EntityGroupUpdateMsg entityGroupUpdateMsg) {
         EntityGroupId entityGroupId = new EntityGroupId(new UUID(entityGroupUpdateMsg.getIdMSB(), entityGroupUpdateMsg.getIdLSB()));
@@ -74,7 +82,7 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
             switch (entityGroupUpdateMsg.getMsgType()) {
                 case ENTITY_CREATED_RPC_MESSAGE:
                 case ENTITY_UPDATED_RPC_MESSAGE:
-                    entityGroupCreationLock.lock();
+                    entityGroupAssignmentLock.lock();
                     try {
                         EntityGroupRemoval removalInProgress = entityGroupRemovalsInProgress.get(entityGroupId);
                         if (removalInProgress != null) {
@@ -82,7 +90,7 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
                         }
                         edgeCtx.getEntityGroupService().saveEntityGroup(tenantId, entityGroup.getOwnerId(), entityGroup, false);
                     } finally {
-                        entityGroupCreationLock.unlock();
+                        entityGroupAssignmentLock.unlock();
                     }
                     break;
                 case ENTITY_DELETED_RPC_MESSAGE:
@@ -146,25 +154,29 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
             }
 
             return Futures.transform(Futures.allAsList(removeFutures), v -> {
-                // the lock makes the check and the delete atomic with respect to an assign of the group
-                entityGroupCreationLock.lock();
-                try {
-                    if (removal.isStale()) {
-                        log.info("[{}] Entity group [{}] was assigned to the edge again while it was being removed. Entity group is not removed", tenantId, entityGroupId);
-                        return null;
-                    }
-                    if (failedCount.get() > 0) {
-                        // keep the group: the next unassign of this group from the edge removes the remaining entities
-                        throw new RuntimeException(String.format("[%s] Failed to remove %d of %d entities of entity group [%s]. Entity group is not removed",
-                                tenantId, failedCount.get(), groupEntityIds.size(), entityGroupId));
-                    }
-                    edgeCtx.getEntityGroupService().deleteEntityGroup(tenantId, entityGroupId);
-                } finally {
-                    entityGroupCreationLock.unlock();
-                }
+                deleteGroupUnlessStaleOrFailed(tenantId, entityGroupId, removal, failedCount.get(), groupEntityIds.size());
                 return null;
             }, dbCallbackExecutorService);
         }, dbCallbackExecutorService);
+    }
+
+    private void deleteGroupUnlessStaleOrFailed(TenantId tenantId, EntityGroupId entityGroupId, EntityGroupRemoval removal, int failedCount, int entityCount) {
+        // the lock makes the check and the delete atomic with respect to an assign of the group
+        entityGroupAssignmentLock.lock();
+        try {
+            if (removal.isStale()) {
+                log.info("[{}] Entity group [{}] was assigned to the edge again while it was being removed. Entity group is not removed", tenantId, entityGroupId);
+                return;
+            }
+            if (failedCount > 0) {
+                // keep the group: the next unassign of this group from the edge removes the remaining entities
+                throw new RuntimeException(String.format("[%s] Failed to remove %d of %d entities of entity group [%s]. Entity group is not removed",
+                        tenantId, failedCount, entityCount, entityGroupId));
+            }
+            edgeCtx.getEntityGroupService().deleteEntityGroup(tenantId, entityGroupId);
+        } finally {
+            entityGroupAssignmentLock.unlock();
+        }
     }
 
     private ListenableFuture<Void> removeIfOnlyInAllGroup(TenantId tenantId, EntityId entityId, EntityGroupId entityGroupId, EntityGroupRemoval removal) {
@@ -234,17 +246,17 @@ public class EntityGroupCloudProcessor extends BaseEdgeProcessor {
 
     private static final class EntityGroupRemoval {
 
-        private final SettableFuture<Void> future;
+        private final ListenableFuture<Void> future;
         private final ListenableFuture<Void> previous;
         // set when the group is assigned to the edge again: the removal skips its remaining entities and keeps the group
         private volatile boolean stale;
 
-        EntityGroupRemoval(SettableFuture<Void> future, EntityGroupRemoval staleRemoval) {
+        EntityGroupRemoval(ListenableFuture<Void> future, EntityGroupRemoval previousRemoval) {
             this.future = future;
-            this.previous = staleRemoval != null ? staleRemoval.future() : Futures.immediateVoidFuture();
+            this.previous = previousRemoval != null ? previousRemoval.future() : Futures.immediateVoidFuture();
         }
 
-        SettableFuture<Void> future() {
+        ListenableFuture<Void> future() {
             return future;
         }
 

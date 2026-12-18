@@ -8,6 +8,8 @@ import com.google.common.util.concurrent.SettableFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -31,7 +33,8 @@ import org.thingsboard.server.service.edge.EdgeContextComponent;
 import org.thingsboard.server.service.executors.DbCallbackExecutorService;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -57,6 +60,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 public class EntityGroupCloudProcessorTest {
+
+    private static final int MAX_ENTITIES_IN_FLIGHT = 10;
 
     private final TenantId tenantId = TenantId.fromUUID(UUID.randomUUID());
     private final EntityGroupId entityGroupId = new EntityGroupId(UUID.randomUUID());
@@ -89,6 +94,8 @@ public class EntityGroupCloudProcessorTest {
         ReflectionTestUtils.setField(processor, "dbCallbackExecutorService", dbCallbackExecutorService);
         ReflectionTestUtils.setField(processor, "cloudSynchronizationManager", cloudSynchronizationManager);
         ReflectionTestUtils.setField(processor, "cloudEventService", cloudEventService);
+        ReflectionTestUtils.setField(processor, "entityGroupRemovalMaxEntitiesInFlight", MAX_ENTITIES_IN_FLIGHT);
+        processor.initEntityRemovalLimiter();
         when(cloudSynchronizationManager.getSync()).thenReturn(cloudSync);
         when(cloudEventService.saveCloudEventAsync(any(), any(), any(), any(), any(), any())).thenReturn(Futures.immediateVoidFuture());
         doAnswer(invocation -> {
@@ -113,35 +120,27 @@ public class EntityGroupCloudProcessorTest {
 
         result.get();
         assertThat(groupLookups).hasSize(deviceIds.size());
-        assertThat(maxGroupLookupsInFlight).isEqualTo(EntityGroupCloudProcessor.ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT);
+        assertThat(maxGroupLookupsInFlight).isEqualTo(MAX_ENTITIES_IN_FLIGHT);
         verify(deviceService, times(deviceIds.size())).deleteDevice(eq(tenantId), any(DeviceId.class));
         verify(entityGroupService).deleteEntityGroup(tenantId, entityGroupId);
     }
 
     @Test
     public void testConcurrencyLimitIsSharedByAllGroupRemovals() throws Exception {
-        Map<EntityId, EntityGroupId> groupByDeviceId = new HashMap<>();
-        List<EntityGroupId> groupIds = new ArrayList<>();
-        for (int i = 0; i < 5; i++) {
-            EntityGroupId groupId = new EntityGroupId(UUID.randomUUID());
-            groupIds.add(groupId);
-            List<EntityId> deviceIds = createDeviceIds(30);
-            deviceIds.forEach(deviceId -> groupByDeviceId.put(deviceId, groupId));
-            when(entityGroupService.findEntityGroupByIdAsync(tenantId, groupId)).thenReturn(Futures.immediateFuture(new EntityGroup(groupId)));
-            when(entityGroupService.findAllEntityIdsAsync(eq(tenantId), eq(groupId), any())).thenReturn(Futures.immediateFuture(deviceIds));
-        }
+        Map<EntityId, EntityGroupId> groupByDeviceId = stubGroups(5, 30);
+        Set<EntityGroupId> groupIds = new HashSet<>(groupByDeviceId.values());
         stubPendingGroupLookups();
 
         List<ListenableFuture<Void>> results = new ArrayList<>();
         for (EntityGroupId groupId : groupIds) {
             results.add(processor.processEntityGroupMsgFromCloud(tenantId, createGroupDeletedMsg(groupId)));
         }
-        assertThat(groupLookups).hasSize(EntityGroupCloudProcessor.ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT);
+        assertThat(groupLookups).hasSize(MAX_ENTITIES_IN_FLIGHT);
         completeGroupLookups(deviceId -> List.of(groupAllId, groupByDeviceId.get(deviceId)));
 
         Futures.allAsList(results).get();
         assertThat(groupLookups).hasSize(groupByDeviceId.size());
-        assertThat(maxGroupLookupsInFlight).isEqualTo(EntityGroupCloudProcessor.ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT);
+        assertThat(maxGroupLookupsInFlight).isEqualTo(MAX_ENTITIES_IN_FLIGHT);
         verify(deviceService, times(groupByDeviceId.size())).deleteDevice(eq(tenantId), any(DeviceId.class));
         groupIds.forEach(groupId -> verify(entityGroupService).deleteEntityGroup(tenantId, groupId));
     }
@@ -156,16 +155,8 @@ public class EntityGroupCloudProcessorTest {
                 callbackExecutor.execute(invocation.getArgument(0));
                 return null;
             }).when(dbCallbackExecutorService).execute(any(Runnable.class));
-            Map<EntityId, EntityGroupId> groupByDeviceId = new HashMap<>();
-            List<EntityGroupId> groupIds = new ArrayList<>();
-            for (int i = 0; i < 20; i++) {
-                EntityGroupId groupId = new EntityGroupId(UUID.randomUUID());
-                groupIds.add(groupId);
-                List<EntityId> deviceIds = createDeviceIds(50);
-                deviceIds.forEach(deviceId -> groupByDeviceId.put(deviceId, groupId));
-                when(entityGroupService.findEntityGroupByIdAsync(tenantId, groupId)).thenReturn(Futures.immediateFuture(new EntityGroup(groupId)));
-                when(entityGroupService.findAllEntityIdsAsync(eq(tenantId), eq(groupId), any())).thenReturn(Futures.immediateFuture(deviceIds));
-            }
+            Map<EntityId, EntityGroupId> groupByDeviceId = stubGroups(20, 50);
+            Set<EntityGroupId> groupIds = new HashSet<>(groupByDeviceId.values());
             AtomicInteger lookupsInFlight = new AtomicInteger();
             AtomicInteger maxLookupsInFlight = new AtomicInteger();
             when(entityGroupService.findEntityGroupsForEntityAsync(eq(tenantId), any())).thenAnswer(invocation -> {
@@ -192,7 +183,7 @@ public class EntityGroupCloudProcessorTest {
             }
 
             Futures.allAsList(results).get(30, TimeUnit.SECONDS);
-            assertThat(maxLookupsInFlight.get()).isLessThanOrEqualTo(EntityGroupCloudProcessor.ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT);
+            assertThat(maxLookupsInFlight.get()).isLessThanOrEqualTo(MAX_ENTITIES_IN_FLIGHT);
             verify(deviceService, times(groupByDeviceId.size())).deleteDevice(eq(tenantId), any(DeviceId.class));
             groupIds.forEach(groupId -> verify(entityGroupService).deleteEntityGroup(tenantId, groupId));
         } finally {
@@ -287,27 +278,29 @@ public class EntityGroupCloudProcessorTest {
         verify(entityGroupService, times(2)).findAllEntityIdsAsync(eq(tenantId), eq(entityGroupId), any());
     }
 
-    @Test
-    public void testGroupAssignedAgainDuringRemovalIsKept() throws Exception {
+    @ParameterizedTest
+    @EnumSource(value = UpdateMsgType.class, names = {"ENTITY_CREATED_RPC_MESSAGE", "ENTITY_UPDATED_RPC_MESSAGE"})
+    public void testGroupAssignedAgainDuringRemovalIsKept(UpdateMsgType assignMsgType) throws Exception {
         List<EntityId> deviceIds = createDeviceIds(25);
         when(entityGroupService.findAllEntityIdsAsync(eq(tenantId), eq(entityGroupId), any())).thenReturn(Futures.immediateFuture(deviceIds));
         stubPendingGroupLookups();
 
         ListenableFuture<Void> removal = processor.processEntityGroupMsgFromCloud(tenantId, createGroupDeletedMsg(entityGroupId));
-        assertThat(groupLookups).hasSize(EntityGroupCloudProcessor.ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT);
-        processor.processEntityGroupMsgFromCloud(tenantId, createGroupCreatedMsg()).get();
+        assertThat(groupLookups).hasSize(MAX_ENTITIES_IN_FLIGHT);
+        processor.processEntityGroupMsgFromCloud(tenantId, createGroupAssignedMsg(assignMsgType)).get();
         completeGroupLookups(entityId -> List.of(groupAllId, entityGroupId));
 
         removal.get();
         // the entities that were in flight are not removed, and the remaining entities are not looked up
-        assertThat(groupLookups).hasSize(EntityGroupCloudProcessor.ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT);
+        assertThat(groupLookups).hasSize(MAX_ENTITIES_IN_FLIGHT);
         verify(entityGroupService).saveEntityGroup(eq(tenantId), eq(tenantId), any(EntityGroup.class), eq(false));
         verify(deviceService, never()).deleteDevice(any(), any());
         verify(entityGroupService, never()).deleteEntityGroup(any(), any());
     }
 
-    @Test
-    public void testGroupAssignedAgainBeforeRemovalStartsIsKept() throws Exception {
+    @ParameterizedTest
+    @EnumSource(value = UpdateMsgType.class, names = {"ENTITY_CREATED_RPC_MESSAGE", "ENTITY_UPDATED_RPC_MESSAGE"})
+    public void testGroupAssignedAgainBeforeRemovalStartsIsKept(UpdateMsgType assignMsgType) throws Exception {
         SettableFuture<EntityGroup> entityGroupFuture = SettableFuture.create();
         when(entityGroupService.findEntityGroupByIdAsync(tenantId, entityGroupId)).thenReturn(entityGroupFuture);
         when(entityGroupService.findAllEntityIdsAsync(eq(tenantId), eq(entityGroupId), any())).thenReturn(Futures.immediateFuture(createDeviceIds(3)));
@@ -315,7 +308,7 @@ public class EntityGroupCloudProcessorTest {
 
         // unassign and assign of the same group in one downlink pack
         ListenableFuture<Void> removal = processor.processEntityGroupMsgFromCloud(tenantId, createGroupDeletedMsg(entityGroupId));
-        processor.processEntityGroupMsgFromCloud(tenantId, createGroupCreatedMsg()).get();
+        processor.processEntityGroupMsgFromCloud(tenantId, createGroupAssignedMsg(assignMsgType)).get();
         entityGroupFuture.set(new EntityGroup(entityGroupId));
 
         removal.get();
@@ -323,8 +316,9 @@ public class EntityGroupCloudProcessorTest {
         verify(entityGroupService, never()).deleteEntityGroup(any(), any());
     }
 
-    @Test
-    public void testRemovalAfterAssignDoesNotJoinTheStaleRemoval() throws Exception {
+    @ParameterizedTest
+    @EnumSource(value = UpdateMsgType.class, names = {"ENTITY_CREATED_RPC_MESSAGE", "ENTITY_UPDATED_RPC_MESSAGE"})
+    public void testRemovalAfterAssignDoesNotJoinTheStaleRemoval(UpdateMsgType assignMsgType) throws Exception {
         List<EntityId> deviceIds = createDeviceIds(3);
         SettableFuture<List<EntityId>> entityIdsFuture = SettableFuture.create();
         when(entityGroupService.findAllEntityIdsAsync(eq(tenantId), eq(entityGroupId), any())).thenReturn(entityIdsFuture);
@@ -332,7 +326,7 @@ public class EntityGroupCloudProcessorTest {
 
         // unassign, assign and unassign of the same group in one downlink pack
         ListenableFuture<Void> staleRemoval = processor.processEntityGroupMsgFromCloud(tenantId, createGroupDeletedMsg(entityGroupId));
-        processor.processEntityGroupMsgFromCloud(tenantId, createGroupCreatedMsg()).get();
+        processor.processEntityGroupMsgFromCloud(tenantId, createGroupAssignedMsg(assignMsgType)).get();
         ListenableFuture<Void> removal = processor.processEntityGroupMsgFromCloud(tenantId, createGroupDeletedMsg(entityGroupId));
         entityIdsFuture.set(deviceIds);
 
@@ -344,19 +338,20 @@ public class EntityGroupCloudProcessorTest {
         verify(entityGroupService, times(1)).deleteEntityGroup(tenantId, entityGroupId);
     }
 
-    @Test
-    public void testRemovalAfterAssignStartsWhenTheStaleRemovalCompletes() throws Exception {
+    @ParameterizedTest
+    @EnumSource(value = UpdateMsgType.class, names = {"ENTITY_CREATED_RPC_MESSAGE", "ENTITY_UPDATED_RPC_MESSAGE"})
+    public void testRemovalAfterAssignStartsWhenTheStaleRemovalCompletes(UpdateMsgType assignMsgType) throws Exception {
         List<EntityId> deviceIds = createDeviceIds(25);
         when(entityGroupService.findAllEntityIdsAsync(eq(tenantId), eq(entityGroupId), any())).thenReturn(Futures.immediateFuture(deviceIds));
         stubPendingGroupLookups();
 
         ListenableFuture<Void> staleRemoval = processor.processEntityGroupMsgFromCloud(tenantId, createGroupDeletedMsg(entityGroupId));
-        assertThat(groupLookups).hasSize(EntityGroupCloudProcessor.ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT);
-        processor.processEntityGroupMsgFromCloud(tenantId, createGroupCreatedMsg()).get();
+        assertThat(groupLookups).hasSize(MAX_ENTITIES_IN_FLIGHT);
+        processor.processEntityGroupMsgFromCloud(tenantId, createGroupAssignedMsg(assignMsgType)).get();
         ListenableFuture<Void> removal = processor.processEntityGroupMsgFromCloud(tenantId, createGroupDeletedMsg(entityGroupId));
 
         verify(entityGroupService, times(1)).findAllEntityIdsAsync(eq(tenantId), eq(entityGroupId), any());
-        assertThat(groupLookups).hasSize(EntityGroupCloudProcessor.ENTITY_GROUP_REMOVE_MAX_ENTITIES_IN_FLIGHT);
+        assertThat(groupLookups).hasSize(MAX_ENTITIES_IN_FLIGHT);
 
         completeGroupLookups(entityId -> List.of(groupAllId, entityGroupId));
         staleRemoval.get();
@@ -364,6 +359,28 @@ public class EntityGroupCloudProcessorTest {
         verify(entityGroupService, times(2)).findAllEntityIdsAsync(eq(tenantId), eq(entityGroupId), any());
         verify(deviceService, times(deviceIds.size())).deleteDevice(eq(tenantId), any(DeviceId.class));
         verify(entityGroupService, times(1)).deleteEntityGroup(tenantId, entityGroupId);
+    }
+
+    @Test
+    public void testGroupThatIsNotFoundIsNotRemoved() throws Exception {
+        when(entityGroupService.findEntityGroupByIdAsync(tenantId, entityGroupId)).thenReturn(Futures.immediateFuture(null));
+
+        processor.processEntityGroupMsgFromCloud(tenantId, createGroupDeletedMsg(entityGroupId)).get();
+
+        verify(entityGroupService, never()).findAllEntityIdsAsync(any(), any(), any());
+        verify(entityGroupService, never()).deleteEntityGroup(any(), any());
+    }
+
+    private Map<EntityId, EntityGroupId> stubGroups(int groups, int devicesPerGroup) {
+        Map<EntityId, EntityGroupId> groupByDeviceId = new LinkedHashMap<>();
+        for (int i = 0; i < groups; i++) {
+            EntityGroupId groupId = new EntityGroupId(UUID.randomUUID());
+            List<EntityId> deviceIds = createDeviceIds(devicesPerGroup);
+            deviceIds.forEach(deviceId -> groupByDeviceId.put(deviceId, groupId));
+            when(entityGroupService.findEntityGroupByIdAsync(tenantId, groupId)).thenReturn(Futures.immediateFuture(new EntityGroup(groupId)));
+            when(entityGroupService.findAllEntityIdsAsync(eq(tenantId), eq(groupId), any())).thenReturn(Futures.immediateFuture(deviceIds));
+        }
+        return groupByDeviceId;
     }
 
     private void stubPendingGroupLookups() {
@@ -395,13 +412,13 @@ public class EntityGroupCloudProcessorTest {
                 .build();
     }
 
-    private EntityGroupUpdateMsg createGroupCreatedMsg() {
+    private EntityGroupUpdateMsg createGroupAssignedMsg(UpdateMsgType msgType) {
         EntityGroup entityGroup = new EntityGroup(entityGroupId);
         entityGroup.setName("Group-A");
         entityGroup.setType(EntityType.DEVICE);
         entityGroup.setOwnerId(tenantId);
         return EntityGroupUpdateMsg.newBuilder()
-                .setMsgType(UpdateMsgType.ENTITY_CREATED_RPC_MESSAGE)
+                .setMsgType(msgType)
                 .setIdMSB(entityGroupId.getId().getMostSignificantBits())
                 .setIdLSB(entityGroupId.getId().getLeastSignificantBits())
                 .setName("Group-A")
