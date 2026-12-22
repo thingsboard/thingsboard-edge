@@ -450,6 +450,8 @@ public class GroupPermissionControllerTest extends AbstractControllerTest {
     @Test
     public void testPublicGroupPermissionIsNotUpdatable() throws Exception {
         loginTenantAdmin();
+        // edge: workaround for tests - create a public customer
+        doPost("/api/customer/public");
         EntityGroup deviceGroup = saveDeviceGroup("Public devices");
         doPost("/api/entityGroup/" + deviceGroup.getUuidId() + "/makePublic").andExpect(status().isOk());
         List<GroupPermissionInfo> permissions = doGetTyped("/api/entityGroup/" + deviceGroup.getUuidId() + "/groupPermissions",
