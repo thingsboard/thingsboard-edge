@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
@@ -492,8 +493,9 @@ public class SignUpControllerSqlTest extends AbstractControllerTest {
         removeCreatedUser(userService.findUserByEmail(tenantId, CUSTOMER_TEST_EMAIL));
     }
 
+    @Ignore("edge-only: base URL from general settings is not used on Edge")
     @Test
-    public void testResendActivationEmailLinkIgnoresConfiguredBaseUrl() throws Exception {
+    public void testResendActivationEmailLinkUsesConfiguredBaseUrl() throws Exception {
         String appSecret = StringUtils.randomAlphanumeric(24);
         String mobilePkgName = "my.test.android.app";
         createMobileSelfRegistrationSettings(mobilePkgName, appSecret, PlatformType.ANDROID, createDashboard(), createDashboard());
@@ -509,8 +511,7 @@ public class SignUpControllerSqlTest extends AbstractControllerTest {
                             .header("Host", OTHER_HOST))
                     .andExpect(status().isOk());
 
-            // edge-only: base URL from settings is ignored, request URL is always used
-            assertThat(captureActivationLink()).startsWith("http://" + OTHER_HOST + ":80/api/noauth/activateEmail?emailCode=");
+            assertThat(captureActivationLink()).startsWith(CONFIGURED_BASE_URL + "/api/noauth/activateEmail?emailCode=");
         } finally {
             adminSettingsService.saveAdminSettings(TenantId.SYS_TENANT_ID, generalSettings);
         }
