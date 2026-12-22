@@ -155,6 +155,7 @@ public class TwoFactorAuthTest extends AbstractControllerTest {
     }
 
     @Test
+    @Ignore("two factor disabled on Edge")
     public void testWsAuthCmd_preVerificationTokenRejected() throws Exception {
         configureTotpTwoFa();
         logInWithMfaToken(username, password, Authority.PRE_VERIFICATION_TOKEN);
@@ -165,6 +166,7 @@ public class TwoFactorAuthTest extends AbstractControllerTest {
     }
 
     @Test
+    @Ignore("two factor disabled on Edge")
     public void testWsQueryToken_preVerificationTokenRejected() throws Exception {
         configureTotpTwoFa();
         logInWithMfaToken(username, password, Authority.PRE_VERIFICATION_TOKEN);
@@ -180,6 +182,7 @@ public class TwoFactorAuthTest extends AbstractControllerTest {
     }
 
     @Test
+    @Ignore("two factor disabled on Edge")
     public void testWs_accessTokenAcceptedAfterTwoFa() throws Exception {
         TotpTwoFaAccountConfig totpTwoFaAccountConfig = configureTotpTwoFa();
         logInWithMfaToken(username, password, Authority.PRE_VERIFICATION_TOKEN);
