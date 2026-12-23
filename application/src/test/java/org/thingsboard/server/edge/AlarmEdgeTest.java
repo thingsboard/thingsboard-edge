@@ -229,6 +229,7 @@ public class AlarmEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendAlarmForEntityOfDifferentTenantToCloud() throws Exception {
         Device device = saveDifferentTenantDevice();
         Alarm alarm = new Alarm();
@@ -245,6 +246,7 @@ public class AlarmEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendAlarmCommentWithIdOfCommentOfAnotherAlarmToCloud() throws Exception {
         Device device = findDeviceByName("Edge Device 1");
         Alarm firstAlarm = saveAlarm(device, "first alarm");

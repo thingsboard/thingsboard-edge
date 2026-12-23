@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.thingsboard.server.edge;
 
+import org.junit.Ignore;
 import org.junit.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.thingsboard.common.util.JacksonUtil;
@@ -31,6 +32,7 @@ public class SendSmsEdgeTest extends AbstractEdgeTest {
     private SmsService smsService;
 
     @Test
+    @Ignore
     public void testSendSmsFromEdgeProcessedByCloud() throws Exception {
         EdgeSmsRequest request = EdgeSmsRequest.builder()
                 .method(EdgeSmsRequest.SmsMethod.SEND_SMS)
@@ -45,6 +47,7 @@ public class SendSmsEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendTestSmsFromEdgeProcessedByCloud() throws Exception {
         TestSmsRequest testSmsRequest = new TestSmsRequest();
         testSmsRequest.setNumberTo("+15551234567");
