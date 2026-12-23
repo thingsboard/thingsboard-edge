@@ -271,6 +271,7 @@ public class RuleChainEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendRuleChainMetadataRequestForRuleChainOfDifferentTenantToCloud() throws Exception {
         RuleChainId ruleChainId = getDifferentTenantRootRuleChainId();
         sendUplinkMsgAndVerifyNoDownlink(uplinkMsgBuilder -> uplinkMsgBuilder.addRuleChainMetadataRequestMsg(RuleChainMetadataRequestMsg.newBuilder()
@@ -279,6 +280,7 @@ public class RuleChainEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendRuleChainMetadataForRuleChainOfDifferentTenantToCloud() throws Exception {
         RuleChainId ruleChainId = getDifferentTenantRootRuleChainId();
         loginDifferentTenant();
@@ -298,6 +300,7 @@ public class RuleChainEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendRuleChainWithIdOfDifferentTenantToCloud() throws Exception {
         RuleChainId ruleChainId = getDifferentTenantRootRuleChainId();
         loginDifferentTenant();

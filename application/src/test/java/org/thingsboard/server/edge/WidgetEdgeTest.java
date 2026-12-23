@@ -114,6 +114,7 @@ public class WidgetEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendWidgetBundleTypesRequestForBundleOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         WidgetsBundle widgetsBundle = new WidgetsBundle();

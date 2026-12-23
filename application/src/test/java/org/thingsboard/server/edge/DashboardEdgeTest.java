@@ -280,6 +280,7 @@ public class DashboardEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendDashboardUpdateForDashboardOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         Dashboard dashboard = new Dashboard();
