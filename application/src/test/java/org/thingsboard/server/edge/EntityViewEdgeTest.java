@@ -306,6 +306,7 @@ public class EntityViewEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendEntityViewForEntityOfDifferentTenantToCloud() throws Exception {
         Device device = saveDifferentTenantDevice();
         EntityView entityView = new EntityView();

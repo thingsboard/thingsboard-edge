@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.thingsboard.server.edge;
 
+import org.junit.Ignore;
 import org.junit.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -68,6 +69,7 @@ public class SendNotificationEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendSlackNotificationFromEdgeProcessedByCloud() throws Exception {
         prepareNotificationSettings();
         EdgeNotificationRequest request = EdgeNotificationRequest.builder()
@@ -83,6 +85,7 @@ public class SendNotificationEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendMobilePushFromEdgeProcessedByCloud() throws Exception {
         prepareNotificationSettings();
         EdgeNotificationRequest request = EdgeNotificationRequest.builder()

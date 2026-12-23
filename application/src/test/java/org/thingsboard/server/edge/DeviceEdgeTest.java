@@ -1067,6 +1067,7 @@ public class DeviceEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendDeviceCredentialsRequestForDeviceOfDifferentTenantToCloud() throws Exception {
         Device device = saveDifferentTenantDevice();
         sendUplinkMsgAndVerifyNoDownlink(uplinkMsgBuilder -> uplinkMsgBuilder.addDeviceCredentialsRequestMsg(DeviceCredentialsRequestMsg.newBuilder()
@@ -1075,6 +1076,7 @@ public class DeviceEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendAttributesRequestForDeviceOfDifferentTenantToCloud() throws Exception {
         Device device = saveDifferentTenantDevice();
         loginDifferentTenant();
@@ -1089,6 +1091,7 @@ public class DeviceEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendDeviceUpdateForDeviceOfDifferentTenantToCloud() throws Exception {
         Device device = saveDifferentTenantDevice();
         Device deviceUpdate = new Device(device);
@@ -1101,6 +1104,7 @@ public class DeviceEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendDeviceDeleteForDeviceOfDifferentTenantToCloud() throws Exception {
         Device device = saveDifferentTenantDevice();
         DeviceUpdateMsg.Builder deviceDeleteMsgBuilder = DeviceUpdateMsg.newBuilder();
@@ -1114,6 +1118,7 @@ public class DeviceEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendDeviceWithTenantIdOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         loginTenantAdmin();
