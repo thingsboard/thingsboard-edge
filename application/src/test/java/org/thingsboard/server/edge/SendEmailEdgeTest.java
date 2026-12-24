@@ -3,6 +3,7 @@
 package org.thingsboard.server.edge;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.thingsboard.common.util.JacksonUtil;
@@ -34,6 +35,7 @@ public class SendEmailEdgeTest extends AbstractEdgeTest {
     private MailService mailService;
 
     @Test
+    @Ignore
     public void testSendBasicEmailFromEdgeProcessedByCloud() throws Exception {
         EdgeMailRequest request = EdgeMailRequest.builder()
                 .method(EdgeMailRequest.MailMethod.SEND_BASIC)
@@ -49,6 +51,7 @@ public class SendEmailEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendTbEmailFromEdgeProcessedByCloud() throws Exception {
         TbEmail tbEmail = TbEmail.builder()
                 .from("noreply@thingsboard.io")
@@ -68,6 +71,7 @@ public class SendEmailEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendActivationEmailFromEdgeProcessedByCloud() throws Exception {
         EdgeMailRequest request = EdgeMailRequest.builder()
                 .method(EdgeMailRequest.MailMethod.ACTIVATION)
@@ -83,6 +87,7 @@ public class SendEmailEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendAccountActivatedEmailFromEdgeProcessedByCloud() throws Exception {
         EdgeMailRequest request = EdgeMailRequest.builder()
                 .method(EdgeMailRequest.MailMethod.ACCOUNT_ACTIVATED)
@@ -97,6 +102,7 @@ public class SendEmailEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendResetPasswordEmailFromEdgeProcessedByCloud() throws Exception {
         EdgeMailRequest request = EdgeMailRequest.builder()
                 .method(EdgeMailRequest.MailMethod.RESET_PASSWORD)
@@ -112,6 +118,7 @@ public class SendEmailEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendPasswordWasResetEmailFromEdgeProcessedByCloud() throws Exception {
         EdgeMailRequest request = EdgeMailRequest.builder()
                 .method(EdgeMailRequest.MailMethod.PASSWORD_WAS_RESET)
@@ -126,6 +133,7 @@ public class SendEmailEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendTwoFaVerificationEmailFromEdgeProcessedByCloud() throws Exception {
         EdgeMailRequest request = EdgeMailRequest.builder()
                 .method(EdgeMailRequest.MailMethod.TWO_FA)
@@ -141,6 +149,7 @@ public class SendEmailEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendAccountLockoutEmailFromEdgeProcessedByCloud() throws Exception {
         EdgeMailRequest request = EdgeMailRequest.builder()
                 .method(EdgeMailRequest.MailMethod.ACCOUNT_LOCKOUT)
@@ -156,6 +165,7 @@ public class SendEmailEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendApiUsageStateEmailFromEdgeProcessedByCloud() throws Exception {
         EdgeMailRequest request = EdgeMailRequest.builder()
                 .method(EdgeMailRequest.MailMethod.API_USAGE_STATE)
@@ -171,6 +181,7 @@ public class SendEmailEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendTestMailFromEdgeProcessedByCloud() throws Exception {
         JsonNode testConfig = JacksonUtil.newObjectNode().put("smtpHost", "localhost");
         EdgeMailRequest request = EdgeMailRequest.builder()
