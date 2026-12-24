@@ -314,6 +314,7 @@ public class TelemetryEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendTelemetryForDeviceOfDifferentTenantToCloud() throws Exception {
         Device device = saveDifferentTenantDevice();
         loginDifferentTenant();

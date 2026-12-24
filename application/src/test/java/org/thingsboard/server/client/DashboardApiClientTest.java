@@ -14,6 +14,7 @@ import java.util.UUID;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @DaoSqlTest
 public class DashboardApiClientTest extends AbstractApiClientTest {
@@ -74,6 +75,8 @@ public class DashboardApiClientTest extends AbstractApiClientTest {
         assertEquals(0, dashboardsAfterUnassign.getData().size());
 
         // make dashboard public and verify
+        login(TENANT_ADMIN_USERNAME, TEST_PASSWORD);
+        doPost("/api/customer/public").andExpect(status().isOk());
         client.assignDashboardToPublicCustomer(dashboardId);
         DashboardInfo publicDashboard = client.getDashboardInfoById(dashboardId);
         assertNotNull(publicDashboard.getAssignedCustomers());

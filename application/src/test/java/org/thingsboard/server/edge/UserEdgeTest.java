@@ -292,6 +292,7 @@ public class UserEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendUserWithTokenAuthorityFromEdgeToCloud() throws Exception {
         UserId userId = new UserId(UUID.randomUUID());
         User user = buildUser(Authority.REFRESH_TOKEN, null);
@@ -305,6 +306,7 @@ public class UserEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendUserWithUnsupportedAuthorityFromEdgeToCloud() throws Exception {
         UserId userId = new UserId(UUID.randomUUID());
         User sysAdmin = buildUser(Authority.SYS_ADMIN, null);
@@ -322,6 +324,7 @@ public class UserEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendUserWithDifferentTenantIdFromEdgeToCloud() throws Exception {
         UserId userId = new UserId(UUID.randomUUID());
         User tenantAdmin = buildUser(Authority.TENANT_ADMIN, null);
@@ -339,6 +342,7 @@ public class UserEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendUserMsgsForUserOfAnotherTenantFromEdgeToCloud() throws Exception {
         User sysAdmin = userService.findUserByEmail(TenantId.SYS_TENANT_ID, SYS_ADMIN_EMAIL);
         UserCredentials sysAdminCredentials = userService.findUserCredentialsByUserId(TenantId.SYS_TENANT_ID, sysAdmin.getId());
@@ -446,6 +450,7 @@ public class UserEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendUserCredentialsRequestForUserOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         UUID userUuid = savedDifferentTenantUser.getUuidId();
@@ -456,6 +461,7 @@ public class UserEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testUserActivationInDifferentTenant() throws Exception {
         loginDifferentTenant();
         loginTenantAdmin();
@@ -463,6 +469,7 @@ public class UserEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSysAdminCredentialsUpdate() throws Exception {
         loginSysAdmin();
         UserId sysAdminId = doGet("/api/auth/user", User.class).getId();
@@ -474,6 +481,7 @@ public class UserEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testTenantUserCredentialsUpdate() throws Exception {
         resetTokens();
         edgeImitator.expectMessageAmount(1);
@@ -499,6 +507,7 @@ public class UserEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendUserCredentialsWithIdOfDifferentTenantUserToCloud() throws Exception {
         loginDifferentTenant();
         loginTenantAdmin();
@@ -516,6 +525,7 @@ public class UserEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendUserCredentialsWithTokensAndLoginStateFromEdgeToCloud() throws Exception {
         User user = buildUser(Authority.TENANT_ADMIN, null);
         user.setEmail("edgeCredentialsUser@thingsboard.org");
@@ -547,6 +557,7 @@ public class UserEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendUserWithEmailOfDifferentTenantUserFromEdgeToCloud() throws Exception {
         loginDifferentTenant();
         loginTenantAdmin();

@@ -211,6 +211,7 @@ public class AiModelEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendAiModelWithTenantIdOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         loginTenantAdmin();

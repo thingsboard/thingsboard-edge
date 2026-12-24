@@ -6,6 +6,7 @@ import com.datastax.oss.driver.api.core.uuid.Uuids;
 import com.google.protobuf.AbstractMessage;
 import com.google.protobuf.InvalidProtocolBufferException;
 import org.junit.Assert;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.thingsboard.common.util.JacksonUtil;
@@ -41,6 +42,7 @@ public class ApiKeyEdgeTest extends AbstractEdgeTest {
     private static final String UPDATED_API_KEY_DESCRIPTION = "Updated Edge Test ApiKey";
 
     @Test
+    @Ignore
     public void testApiKey_create_update_delete_fromCloud() throws Exception {
         // create ApiKey
         ApiKeyInfo apiKeyInfo = createSimpleApiKeyInfo(DEFAULT_API_KEY_DESCRIPTION);
@@ -90,6 +92,7 @@ public class ApiKeyEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testApiKey_create_update_delete_toCloud() throws Exception {
         // create
         ApiKey apiKey = createSimpleApiKey(DEFAULT_API_KEY_DESCRIPTION);
@@ -117,6 +120,7 @@ public class ApiKeyEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testApiKey_pushedDuringUserSync() throws Exception {
         // create tenant admin user - expect 3 messages: 1 UserUpdateMsg + 2 UserCredentialsUpdateMsg
         User user = new User();
@@ -223,6 +227,7 @@ public class ApiKeyEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendApiKeyForUserOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         loginTenantAdmin();

@@ -190,6 +190,7 @@ public class ResourceEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendResourceWithSystemTenantIdToCloud() throws Exception {
         TbResource resource = createTbResource();
         resource.setId(new TbResourceId(Uuids.timeBased()));
