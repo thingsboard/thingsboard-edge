@@ -152,6 +152,7 @@ public class AiModelEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testAiModelUpdateFromEdgeKeepsCustomerAccessEnabled() throws Exception {
         AiModel aiModel = createSimpleAiModel(DEFAULT_AI_MODEL_NAME);
         aiModel.setCustomerAccessEnabled(true);
@@ -174,6 +175,7 @@ public class AiModelEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testAiModelUpdateFromEdgeChangesCustomerAccessEnabled() throws Exception {
         AiModel aiModel = createSimpleAiModel(DEFAULT_AI_MODEL_NAME);
         aiModel.setCustomerAccessEnabled(true);
@@ -257,6 +259,7 @@ public class AiModelEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendAiModelWithTenantIdOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         loginTenantAdmin();

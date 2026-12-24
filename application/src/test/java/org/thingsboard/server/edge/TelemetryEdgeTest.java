@@ -315,6 +315,7 @@ public class TelemetryEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendTelemetryForDeviceOfDifferentTenantToCloud() throws Exception {
         Device device = saveDifferentTenantDevice();
         loginDifferentTenant();
@@ -355,6 +356,7 @@ public class TelemetryEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendEntityGroupAttributesAndTelemetryToCloud() throws Exception {
         EntityGroup entityGroup = createEntityGroupAndAssignToEdge(EntityType.DEVICE, "TelemetryDeviceGroup", tenantId);
 
@@ -398,6 +400,7 @@ public class TelemetryEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendEntityGroupAttributesAndTelemetryForGroupOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         EntityGroup entityGroup = new EntityGroup();

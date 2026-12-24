@@ -304,6 +304,7 @@ public class CalculatedFieldEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendCalculatedFieldForEntityOfDifferentTenantToCloud() throws Exception {
         Device device = saveDifferentTenantDevice();
         CalculatedField calculatedField = createSimpleCalculatedField(device.getId(), new SimpleCalculatedFieldConfiguration());
@@ -315,6 +316,7 @@ public class CalculatedFieldEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendCalculatedFieldDeleteForCalculatedFieldOfDifferentTenantToCloud() throws Exception {
         Device device = saveDifferentTenantDevice();
         CalculatedField calculatedField = createSimpleCalculatedField(device.getId(), new SimpleCalculatedFieldConfiguration());

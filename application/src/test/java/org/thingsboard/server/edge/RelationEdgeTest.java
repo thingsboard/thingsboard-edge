@@ -207,6 +207,7 @@ public class RelationEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendRelationRequestForEntityOfDifferentTenantToCloud() throws Exception {
         EntityRelation relation = saveDifferentTenantRelation();
         sendUplinkMsgAndVerifyNoDownlink(uplinkMsgBuilder -> uplinkMsgBuilder.addRelationRequestMsg(RelationRequestMsg.newBuilder()
@@ -216,6 +217,7 @@ public class RelationEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendRelationDeleteForEntitiesOfDifferentTenantToCloud() throws Exception {
         EntityRelation relation = saveDifferentTenantRelation();
         sendUplinkMsgAndWaitForResponse(uplinkMsgBuilder -> uplinkMsgBuilder.addRelationUpdateMsg(

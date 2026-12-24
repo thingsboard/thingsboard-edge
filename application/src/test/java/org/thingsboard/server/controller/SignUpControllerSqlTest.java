@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
@@ -462,14 +463,15 @@ public class SignUpControllerSqlTest extends AbstractControllerTest {
     }
 
     @Test
-    public void testActivationEmailLinkUsesConfiguredBaseUrl() throws Exception {
+    public void testActivationEmailLinkIgnoresConfiguredBaseUrl() throws Exception {
         createWebSelfRegistrationSettings();
         AdminSettings generalSettings = setGeneralBaseUrl(CONFIGURED_BASE_URL);
         try {
             Mockito.clearInvocations(mailService);
             doSignUp(createWebSignUpRequest(CUSTOMER_TEST_EMAIL));
 
-            assertThat(captureActivationLink()).startsWith(CONFIGURED_BASE_URL + "/api/noauth/activateEmail?emailCode=");
+            // edge-only: base URL from settings is ignored, request URL is always used
+            assertThat(captureActivationLink()).startsWith("http://localhost:80/api/noauth/activateEmail?emailCode=");
         } finally {
             adminSettingsService.saveAdminSettings(TenantId.SYS_TENANT_ID, generalSettings);
         }
@@ -491,6 +493,7 @@ public class SignUpControllerSqlTest extends AbstractControllerTest {
         removeCreatedUser(userService.findUserByEmail(tenantId, CUSTOMER_TEST_EMAIL));
     }
 
+    @Ignore("edge-only: base URL from general settings is not used on Edge")
     @Test
     public void testResendActivationEmailLinkUsesConfiguredBaseUrl() throws Exception {
         String appSecret = StringUtils.randomAlphanumeric(24);
@@ -516,7 +519,7 @@ public class SignUpControllerSqlTest extends AbstractControllerTest {
     }
 
     @Test
-    public void testAccountActivatedEmailLinkUsesConfiguredBaseUrl() throws Exception {
+    public void testAccountActivatedEmailLinkIgnoresConfiguredBaseUrl() throws Exception {
         createWebSelfRegistrationSettings();
         AdminSettings generalSettings = setGeneralBaseUrl(CONFIGURED_BASE_URL);
         User user;
@@ -528,7 +531,8 @@ public class SignUpControllerSqlTest extends AbstractControllerTest {
             Mockito.clearInvocations(mailService);
             doPost("/api/noauth/activateByEmailCode?emailCode=" + activateToken).andExpect(status().isOk());
 
-            verify(mailService, times(1)).sendAccountActivatedEmail(eq(tenantId), eq(CONFIGURED_BASE_URL + "/login"), eq(CUSTOMER_TEST_EMAIL));
+            // edge-only: base URL from settings is ignored, request URL is always used
+            verify(mailService, times(1)).sendAccountActivatedEmail(eq(tenantId), eq("http://localhost:80/login"), eq(CUSTOMER_TEST_EMAIL));
         } finally {
             adminSettingsService.saveAdminSettings(TenantId.SYS_TENANT_ID, generalSettings);
         }

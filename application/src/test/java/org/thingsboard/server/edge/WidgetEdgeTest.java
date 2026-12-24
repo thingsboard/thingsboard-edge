@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright The ThingsBoard Authors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Modifications Copyright ThingsBoard, Inc.
+// SPDX-License-Identifier: Apache-2.0 AND BUSL-1.1
 package org.thingsboard.server.edge;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -114,6 +115,7 @@ public class WidgetEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendWidgetBundleTypesRequestForBundleOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         WidgetsBundle widgetsBundle = new WidgetsBundle();

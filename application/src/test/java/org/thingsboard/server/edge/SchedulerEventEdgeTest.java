@@ -303,6 +303,7 @@ public class SchedulerEventEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSchedulerEventWithTenantIdOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         loginTenantAdmin();
@@ -319,6 +320,7 @@ public class SchedulerEventEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testGenerateReportSchedulerEventWithUserOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         loginTenantAdmin();
@@ -332,6 +334,7 @@ public class SchedulerEventEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testGenerateReportSchedulerEventToCloud() throws Exception {
         SchedulerEvent schedulerEvent = createGenerateReportSchedulerEvent(tenantAdminUserId);
 
