@@ -2852,7 +2852,8 @@ ai:
   # Enables AI assistants and the AI solution creator. When set to false, those features are
   # hidden in the UI and the corresponding backend AI calls are rejected. The AI model registry
   # is a separate concern and remains available regardless of this flag.
-  enabled: "${TB_AI_ENABLED:true}"
+  # Disabled by default on Edge: the AI service token is not available on Edge.
+  enabled: "${TB_AI_ENABLED:false}"
   # Server-Sent Events (SSE) configuration
   sse:
     # Inactivity timeout in seconds for SSE streams (e.g., chat messages)

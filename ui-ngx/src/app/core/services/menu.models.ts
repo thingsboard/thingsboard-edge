@@ -1953,6 +1953,9 @@ const menuFilters = new Map<MenuId, MenuFilter>([
     MenuId.edge_instances, () => false
   ],
   [
+    MenuId.edge_management, () => false
+  ],
+  [
     MenuId.self_registration, () => false
   ],
   [

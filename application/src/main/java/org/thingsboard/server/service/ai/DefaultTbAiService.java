@@ -112,6 +112,11 @@ class DefaultTbAiService implements TbAiService {
     }
 
     @Override
+    public boolean isAvailable() {
+        return isEnabled() && tokenProvider.map(TbAiTokenProvider::isTokenAvailable).orElse(false);
+    }
+
+    @Override
     public ApiUsageInfo getApiUsageInfo(SecurityUser user) {
         if (!isEnabled()) {
             return new ApiUsageInfo(Map.of(), 0);

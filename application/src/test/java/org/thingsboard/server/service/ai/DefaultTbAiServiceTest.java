@@ -66,6 +66,7 @@ import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -279,6 +280,19 @@ class DefaultTbAiServiceTest {
     void shouldReflectSettings_whenIsEnabledCalled() {
         assertThat(service.isEnabled()).isTrue();
         assertThat(newService(false, Optional.of(tbAiTokenProvider)).isEnabled()).isFalse();
+    }
+
+    @Test
+    void shouldBeAvailableOnlyWhenEnabledAndTokenPresent() {
+        TbAiTokenProvider withToken = mock(TbAiTokenProvider.class);
+        lenient().when(withToken.isTokenAvailable()).thenReturn(true);
+        TbAiTokenProvider withoutToken = mock(TbAiTokenProvider.class);
+        lenient().when(withoutToken.isTokenAvailable()).thenReturn(false);
+
+        assertThat(newService(true, Optional.of(withToken)).isAvailable()).isTrue();
+        assertThat(newService(true, Optional.of(withoutToken)).isAvailable()).isFalse();
+        assertThat(newService(true, Optional.empty()).isAvailable()).isFalse();
+        assertThat(newService(false, Optional.of(withToken)).isAvailable()).isFalse();
     }
 
     // ---------------------------------------------------------------------------------------------
