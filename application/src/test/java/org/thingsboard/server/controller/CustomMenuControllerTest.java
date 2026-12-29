@@ -5,6 +5,7 @@ package org.thingsboard.server.controller;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -12,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.MvcResult;
-import org.testcontainers.shaded.org.apache.commons.lang3.RandomStringUtils;
 import org.thingsboard.common.util.JacksonUtil;
 import org.thingsboard.server.common.data.Customer;
 import org.thingsboard.server.common.data.EntityInfo;
@@ -772,6 +772,27 @@ public class CustomMenuControllerTest extends AbstractControllerTest {
         loginTenantAdmin();
         JsonNode tenantAdminMenu = doGet("/api/customMenu", JsonNode.class);
         assertCustomMenuConfig(tenantAdminMenu, systemMenuConfig);
+    }
+
+    @Test
+    public void testMenuSavedWithNullItemsIsDefaultMenu() throws Exception {
+        loginTenantAdmin();
+        CustomMenu tenantMenu = new CustomMenu();
+        tenantMenu.setName(RandomStringUtils.randomAlphabetic(10));
+        tenantMenu.setScope(CMScope.TENANT);
+        tenantMenu.setAssigneeType(CMAssigneeType.NO_ASSIGN);
+        tenantMenu = doPost("/api/customMenu", tenantMenu, CustomMenu.class);
+        idsToRemove.add(tenantMenu.getUuidId());
+        doPut("/api/customMenu/" + tenantMenu.getId() + "/assign/USERS", List.of(tenantAdminUserId.getId()));
+
+        doPut("/api/customMenu/" + tenantMenu.getId() + "/config", JacksonUtil.toJsonNode("{\"items\": null}"))
+                .andExpect(status().isOk());
+
+        for (String url : List.of("/api/customMenu/" + tenantMenu.getId() + "/config", "/api/customMenu")) {
+            JsonNode items = doGet(url, JsonNode.class).get("items");
+            assertThat(items.isArray()).isTrue();
+            assertThat(items).isEmpty();
+        }
     }
 
     private MvcResult getUserCustomMenu() throws Exception {
