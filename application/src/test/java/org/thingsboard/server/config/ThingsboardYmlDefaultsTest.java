@@ -17,7 +17,7 @@ class ThingsboardYmlDefaultsTest {
 
     @Test
     void tomcatMaxParameterCountDefaultsTo10000() throws IOException {
-        List<PropertySource<?>> sources = new YamlPropertySourceLoader().load("thingsboard", new ClassPathResource("thingsboard.yml"));
+        List<PropertySource<?>> sources = new YamlPropertySourceLoader().load("tb-edge", new ClassPathResource("tb-edge.yml"));
         StandardEnvironment environment = new StandardEnvironment();
         sources.forEach(environment.getPropertySources()::addLast);
         assertThat(environment.getProperty("server.tomcat.max-parameter-count", Integer.class)).isEqualTo(10000);
