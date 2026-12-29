@@ -11,7 +11,7 @@
       "path": "application/src/main/java/org/thingsboard/server/service/edge/DefaultEdgeLicenseService.java",
       "header": "ce-modified",
       "reason": "Retained CE file subsequently deleted on the selected lts-4.2 mainline. PE retains the CE implementation with HTTP client migration, timeout and request-handling changes. Reviewed against last CE path version 3af76140cd7dd2968cdba2875a92eccbbcfc05fe^1 (blob 034ac5148483fda6234c6fae2a46cf601396606a); absence from the selected CE tree does not change origin.",
-      "contentHash": "sha256:eecfaa3b7a1a6e24f09816fbce577ddad12ce5fc0a0ccb14391982673adc081f"
+      "contentHash": "sha256:e0bb8888308be0e7cd40e4b5fcc938df2069eb044232c1bbe83c2fc2b294f494"
     },
     {
       "path": "application/src/main/java/org/thingsboard/server/service/edge/EdgeLicenseService.java",
@@ -50,22 +50,10 @@
       "reason": "PE-specific service adapter/message SecretEdgeProcessor.java. Reviewed methods bind the common framework to PE integration, scheduler, encryption/secret, group, or customer-parent behavior. This is a new typed PE extension, not a relocation of the candidate CE implementation. Reviewed candidate application/src/main/java/org/thingsboard/server/service/edge/rpc/processor/queue/QueueEdgeProcessor.java at 0d3b41e002f958887a317ca8366fdc4efa549058 (blob 8e5a65b588937e5703ff87f301be023d27ce1808). [Provenance decision reused verbatim from the thingsboard-pe lts-4.2 curation for this same path; confirmed here that the path is absent from thingsboard-edge lts-4.2.]"
     },
     {
-      "path": "application/src/main/java/org/thingsboard/server/service/install/lts/Migration.java",
-      "header": "ce-modified",
-      "reason": "CE interface application/src/main/java/org/thingsboard/server/service/install/lts/LtsMigration.java renamed in 7a926f2c1f2 when the Lts prefix was dropped from migrations, with PE changes on top. Reviewed against CE application/src/main/java/org/thingsboard/server/service/install/lts/LtsMigration.java at 5954190c32f (blob f0cadee1f657ab6d1a0f670f1166ef3140ec4438); a renamed CE file stays CE-derived.",
-      "contentHash": "sha256:c12598c1c6ccd66fe6cfd7833fe1624d379c937151df7d13bf162212cb7344aa"
-    },
-    {
       "path": "application/src/main/java/org/thingsboard/server/service/install/lts/MigrationService.java",
       "header": "ce-modified",
       "reason": "CE service application/src/main/java/org/thingsboard/server/service/install/lts/LtsMigrationService.java renamed in 7a926f2c1f2 when the Lts prefix was dropped from migrations, with PE changes on top. Reviewed against CE application/src/main/java/org/thingsboard/server/service/install/lts/LtsMigrationService.java at 5954190c32f (blob 2f063c3a1a469cb578503bdf548f5e1a4cfb4035); a renamed CE file stays CE-derived.",
       "contentHash": "sha256:b03c2b3b552eee5788a05e3776bfae3916dc2289ac5fd04fe552448bb02070c3"
-    },
-    {
-      "path": "application/src/main/java/org/thingsboard/server/service/install/lts/Version.java",
-      "header": "ce-modified",
-      "reason": "CE class application/src/main/java/org/thingsboard/server/service/install/lts/LtsVersion.java renamed in 7a926f2c1f2 when the Lts prefix was dropped from migrations, with PE changes on top. Reviewed against CE application/src/main/java/org/thingsboard/server/service/install/lts/LtsVersion.java at 5954190c32f (blob fa59efcc5a2d50079e495e42c141139fc57f178b); a renamed CE file stays CE-derived.",
-      "contentHash": "sha256:d7698c48f928583c2ade63ed5f16620677bb6d0a59376d9dbe1fb1ee1457a095"
     },
     {
       "path": "application/src/main/java/org/thingsboard/server/service/integration/rpc/IntegrationSessionCaffeineCache.java",
@@ -134,22 +122,10 @@
       "contentHash": "sha256:93368d856e5f3e286d8e7c98a6c5a2846379c7c8221ca68c5c55f2f314119644"
     },
     {
-      "path": "application/src/test/java/org/thingsboard/server/service/install/lts/MigrationServiceTest.java",
-      "header": "ce-modified",
-      "reason": "CE test application/src/test/java/org/thingsboard/server/service/install/lts/LtsMigrationServiceTest.java renamed in 7a926f2c1f2 when the Lts prefix was dropped from migrations, with PE changes on top. Reviewed against CE application/src/test/java/org/thingsboard/server/service/install/lts/LtsMigrationServiceTest.java at 5954190c32f (blob 18ee8b6506742c7bf3e39a8fe0e5d9e9370e5614); a renamed CE file stays CE-derived.",
-      "contentHash": "sha256:1ba9703bfe4a8fdb30ef11d151c9de62b4f89279ad030738021986db9fd64d8d"
-    },
-    {
       "path": "application/src/test/java/org/thingsboard/server/service/install/lts/V4_4_1_0MigrationEdgeTest.java",
       "contentHash": "sha256:8434392ae28d3bb7da28e6f8e57ce03f8691404f5e7004aa203a1fa188e56b62",
       "header": "ce-modified",
       "reason": "Port of the CE (edge lts-4.3) test application/src/test/java/org/thingsboard/server/service/install/lts/V4_2_2_8MigrationTest.java / V4_3_1_8MigrationTest.java to the 4.4.1.0 migration: identical apart from the class and migration names, so it keeps the Apache-2.0 attribution with ThingsBoard modifications."
-    },
-    {
-      "path": "application/src/test/java/org/thingsboard/server/service/install/lts/VersionTest.java",
-      "header": "ce-modified",
-      "reason": "CE test application/src/test/java/org/thingsboard/server/service/install/lts/LtsVersionTest.java renamed in 7a926f2c1f2 when the Lts prefix was dropped from migrations, with PE changes on top. Reviewed against CE application/src/test/java/org/thingsboard/server/service/install/lts/LtsVersionTest.java at 5954190c32f (blob f3d280a915e59fb37e93c45e6404b09728a772a8); a renamed CE file stays CE-derived.",
-      "contentHash": "sha256:6a1b1d2f264dbae3ad420d9eef4466449a50f9f721c7256441a4aab0e4a87037"
     },
     {
       "path": "application/src/test/java/org/thingsboard/server/service/install/update/DefaultDataUpdateServiceTest.java",
@@ -273,9 +249,9 @@
     },
     {
       "path": "common/data/src/main/java/org/thingsboard/server/common/data/ai/dto/TbChatPrompt.java",
-      "contentHash": "sha256:5fa64331c5c90df4ebd3ab0db1d62c995591dfa6a05b2316bdc6d9556359e205",
       "header": "ce-modified",
-      "reason": "Prompt fields and LangChain conversion extracted from CE common/data/src/main/java/org/thingsboard/server/common/data/ai/dto/TbChatRequest.java at 5954190c32f; the conversion code is the CE implementation."
+      "reason": "Prompt fields and LangChain conversion extracted from CE common/data/src/main/java/org/thingsboard/server/common/data/ai/dto/TbChatRequest.java at 5954190c32f; the conversion code is the CE implementation.",
+      "contentHash": "sha256:5fa64331c5c90df4ebd3ab0db1d62c995591dfa6a05b2316bdc6d9556359e205"
     },
     {
       "path": "common/data/src/main/java/org/thingsboard/server/common/data/edqs/fields/BlobEntityFields.java",
@@ -446,16 +422,10 @@
       "reason": "Retained CE file. Added by CE commit 215c5dbb966 (2025-04-23, 'Jobs'), deleted by CE commit 44a4d9d6904 (2025-04-30) before reaching the CE first-parent history, then re-added by PE commit 5ddfb54aadd with a body identical to the last CE version (blob 2d756f6d53feb88b834809aef855403bd7ab826d). Absence from the selected CE tree does not change origin; the unmodified body takes the Apache header. Maintainer rule (2026-09-09): a file that exists in CE and carries PE changes is modified CE; a file that does not exist in CE and implements a PE feature is PE-only, however closely it resembles a CE file. [Provenance decision reused verbatim from the thingsboard-pe lts-4.2 curation for this same path; confirmed here that the path is absent from thingsboard-edge lts-4.2.]"
     },
     {
-      "path": "common/data/src/main/java/org/thingsboard/server/common/data/menu/CustomMenuConfig.java",
-      "contentHash": "sha256:8dd8c85820f87b3a6c97440bf3df112e4f5f74f109ced154d2a129ac89f54147",
-      "header": "busl",
-      "reason": "PE-specific data/configuration type CustomMenuConfig.java. Reviewed fields, type discriminators and serialization hooks describe PE entities or PE behavior; matching CE types supply only the common DTO/interface pattern. Resolved as PE-authored consistently with the maintainer decision for PE entity wrappers. Reviewed candidate common/data/src/main/java/org/thingsboard/server/common/data/mobile/layout/MobileLayoutConfig.java at 0d3b41e002f958887a317ca8366fdc4efa549058 (blob 8cf0bfb6182c8d094f765109db4e901222cb6448). [Provenance decision reused verbatim from the thingsboard-pe lts-4.2 curation for this same path; confirmed here that the path is absent from thingsboard-edge lts-4.2.]"
-    },
-    {
-      "path": "common/data/src/main/java/org/thingsboard/server/common/data/menu/MenuItem.java",
-      "contentHash": "sha256:da19b1162913a636119fcc953d6366b990d24a6fda8df540497653bb317407b0",
-      "header": "busl",
-      "reason": "PE custom menu model interface introduced in 2eb81a2baa9 alongside CustomMenuConfig. The candidate CE DeviceConfiguration.java matches only on Jackson polymorphism annotations, not on the menu model. Reviewed candidate at 317a75614137ab5ddd1aecef1abd4c2fcdcb8710 (blob 6fe689d17c0). [Provenance decision reused verbatim from the thingsboard-pe lts-4.3 curation for this same path; confirmed here that the path is absent from thingsboard-edge lts-4.3.]"
+      "path": "common/data/src/main/java/org/thingsboard/server/common/data/notification/info/AiCreditsLimitIncreaseRequestNotificationInfo.java",
+      "header": "ce-modified",
+      "reason": "Copied from the CE EntitiesLimitIncreaseRequestNotificationInfo and adapted: entityType replaced by tenantName and limitDescription, same structure and template data map. Reviewed against CE common/data/src/main/java/org/thingsboard/server/common/data/notification/info/EntitiesLimitIncreaseRequestNotificationInfo.java at 0cfdad792af2a7ab1e292742134dce19f5293b7e (blob 9595b4414fd87b3740479c730c8c39928d003e7b).",
+      "contentHash": "sha256:362d939f065b94a46db4258c87598278b4f4db7b6dcf82a0a57dd762a8f09635"
     },
     {
       "path": "common/data/src/main/java/org/thingsboard/server/common/data/notification/info/IntegrationLifecycleEventNotificationInfo.java",
@@ -537,9 +507,9 @@
     },
     {
       "path": "common/integration/mqtt-integrations/src/main/java/org/thingsboard/integration/mqtt/credentials/CertPemClientCredentials.java",
-      "contentHash": "sha256:d4ae03b84f499bede7580d21ed131995793ee01d9a5bbd602f48a1a47325e896",
       "header": "busl",
-      "reason": "Retained PE MQTT integration client-certificate credentials from the original integration credential family. Similar CE rule-engine credential implementations do not establish CE origin for that earlier PE family; PE supplies its client-certificate configuration. Reviewed CE candidate rule-engine/rule-engine-components/src/main/java/org/thingsboard/rule/engine/credentials/CertPemCredentials.java at 0d3b41e002f958887a317ca8366fdc4efa549058 (blob 46d844d2c4aff3d5af24802dfee974f0af416113). [Provenance decision reused verbatim from the thingsboard-pe lts-4.2 curation for this same path; confirmed here that the path is absent from thingsboard-edge lts-4.2.]"
+      "reason": "Retained PE MQTT integration client-certificate credentials from the original integration credential family. Similar CE rule-engine credential implementations do not establish CE origin for that earlier PE family; PE supplies its client-certificate configuration. Reviewed CE candidate rule-engine/rule-engine-components/src/main/java/org/thingsboard/rule/engine/credentials/CertPemCredentials.java at 0d3b41e002f958887a317ca8366fdc4efa549058 (blob 46d844d2c4aff3d5af24802dfee974f0af416113).",
+      "contentHash": "sha256:abe439078bde5c247ab2d091d2aba5828360276d09dc604d7952ada12dab5e25"
     },
     {
       "path": "common/queue/src/main/java/org/thingsboard/server/queue/settings/TbQueueIntegrationApiSettings.java",
@@ -740,6 +710,12 @@
       "reason": "Configuration holder for the PE customer-attribute rule node. Reviewed property defaults configure this PE node; common rule-node configuration/clone patterns do not establish derivation from the CE entity-data node. Reviewed candidate rule-engine/rule-engine-components/src/main/java/org/thingsboard/rule/engine/metadata/TbGetEntityDataNodeConfiguration.java at 0d3b41e002f958887a317ca8366fdc4efa549058 (blob f68fdf321b69b24e3e15bd2a311e2ccfa86ff890). [Provenance decision reused verbatim from the thingsboard-pe lts-4.2 curation for this same path; confirmed here that the path is absent from thingsboard-edge lts-4.2.]"
     },
     {
+      "path": "ui-ngx/src/app/modules/home/components/ai/ai-approval-card.component.scss",
+      "header": "busl",
+      "reason": "New AI approval card stylesheet holding only a one-line ':host { display: block; }' rule; it matches CE socialshare-panel.component.scss only because that rule is generic boilerplate, not because anything was copied from it. Reviewed against CE ui-ngx/src/app/shared/components/socialshare-panel.component.scss at 0cfdad792af2a7ab1e292742134dce19f5293b7e (blob 75f4e82b7187d38898ab858dc6a20be6058e9e20).",
+      "contentHash": "sha256:49fd378740956adca949bca4777b25410d4d9c562716602678360a3aa7f82a91"
+    },
+    {
       "path": "ui-ngx/src/app/modules/home/components/converter/converter-autocomplete.component.scss",
       "contentHash": "sha256:03445abafd2f4f71cd541c2ee3c33e195e37ad711630971fc35fd393c66419ff",
       "header": "busl",
@@ -936,6 +912,12 @@
       "contentHash": "sha256:07f295f637db24d600798215d33391f4e966954899f644a41b9735f5ed5392db",
       "header": "busl",
       "reason": "New PE file implementing a PE feature. It was written by adapting CE ui-ngx/src/app/modules/home/pages/dashboard/make-dashboard-public-dialog.component.ts, which PE still carries at its own path, so this is not a CE file with PE modifications. Adaptation from CE does not make it CE-derived. Maintainer rule (2026-09-09): a file that exists in CE and carries PE changes is modified CE; a file that does not exist in CE and implements a PE feature is PE-only, however closely it resembles a CE file. [Provenance decision reused verbatim from the thingsboard-pe lts-4.2 curation for this same path; confirmed here that the path is absent from thingsboard-edge lts-4.2.]"
+    },
+    {
+      "path": "ui-ngx/src/app/modules/home/pages/home-page/home-page.component.html",
+      "header": "ce-modified",
+      "reason": "Renamed from CE home-links.component.html; it keeps the CE embedded tb-dashboard-page for an assigned home dashboard and replaces the links grid with the new Home pages. Reviewed against CE ui-ngx/src/app/modules/home/pages/home-links/home-links.component.html at 0cfdad792af2a7ab1e292742134dce19f5293b7e (blob 3f7184d1828f217480f5e12486f1ff0704d2f7c4).",
+      "contentHash": "sha256:ab7b00962003c516bce4af3dabc068c37b0d9ee773e960f8607b6a155514f76b"
     },
     {
       "path": "ui-ngx/src/app/modules/home/pages/iframe/iframe-view.module.ts",
@@ -1200,12 +1182,6 @@
       "contentHash": "sha256:5427b1c6bf59f9e9372c47717fee96bf94bddeaf65ad920b77647b16539bf5f9",
       "header": "busl",
       "reason": "ID wrapper for a PE-only entity. Maintainer resolved ConverterId and comparable PE-only entity wrappers as PE-authored; extending the common ID type and repeating its annotations/type tag is template use. Reviewed similarity candidate ui-ngx/src/app/shared/models/id/asset-id.ts at 0d3b41e002f958887a317ca8366fdc4efa549058 (blob 86ca874a92346a950b6912d78116f1f7ee6bb654). [Provenance decision reused verbatim from the thingsboard-pe lts-4.2 curation for this same path; confirmed here that the path is absent from thingsboard-edge lts-4.2.]"
-    },
-    {
-      "path": "ui-ngx/src/scss/filter-button.scss",
-      "contentHash": "sha256:3b19b678564aa147c087269d91d7996a5c2a58d7ff058afbe6610c5cda56cc0e",
-      "header": "ce-modified",
-      "reason": "Shared filter button styles extracted from the CE device filter component, which now uses this file instead of its own copy; the rules are the CE implementation with the panel class renamed. Reviewed against CE ui-ngx/src/app/modules/home/components/device/device-info-filter.component.scss at 269bc8dc73a4892e93cf61db6a8a41ea377c8636 (blob 4a79c6c9ce599e85209d5a6ee9062b6f713ac0f1)."
     }
   ]
 }
