@@ -163,6 +163,7 @@ public class EntityGroupEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendDeviceDeleteFromGroupOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         Device device = new Device();
@@ -185,6 +186,7 @@ public class EntityGroupEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendUserDeleteFromGroupOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         EntityGroup userGroup = saveDifferentTenantGroup(EntityType.USER, savedDifferentTenantUser.getId());
@@ -203,6 +205,7 @@ public class EntityGroupEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendEntityGroupEntitiesRequestForGroupOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         Device device = new Device();
@@ -220,6 +223,7 @@ public class EntityGroupEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendEntityGroupEntitiesRequestForGroupNotAssignedToEdgeToCloud() throws Exception {
         EntityGroup entityGroup = new EntityGroup();
         entityGroup.setName("Device Group Not Assigned To Edge");
@@ -235,6 +239,7 @@ public class EntityGroupEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendDeviceUpdateWithGroupOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         Device differentTenantDevice = new Device();

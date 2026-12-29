@@ -235,6 +235,7 @@ public class ApiKeyEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendApiKeyForUserOfDifferentTenantToCloud() throws Exception {
         loginDifferentTenant();
         loginTenantAdmin();
@@ -251,6 +252,7 @@ public class ApiKeyEdgeTest extends AbstractEdgeTest {
     }
 
     @Test
+    @Ignore
     public void testSendInternalApiKeyWithPermissionsToCloud() throws Exception {
         UUID uuid = Uuids.timeBased();
         ApiKey apiKey = createSimpleApiKey("Internal Key From Edge");

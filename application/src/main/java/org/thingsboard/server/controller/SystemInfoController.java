@@ -216,7 +216,7 @@ public class SystemInfoController extends BaseController {
         systemParams.setMobileQrEnabled(Optional.ofNullable(qrCodeSettingService.getMergedQrCodeSettings(tenantId))
                 .map(QrCodeSettings::getQrCodeConfig).map(QRCodeConfig::isShowOnHomePage)
                 .orElse(false));
-        systemParams.setAiEnabled(tbAiService.isEnabled());
+        systemParams.setAiEnabled(tbAiService.isAvailable());
         systemParams.setAllowKeyFiltersOrConditions(keyFiltersOrConditionsEnabled);
         systemParams.setLicenseVersion(subscriptionService.getLicenseVersion());
         systemParams.setEdgeEnabled(subscriptionService.edgeEnabled(tenantId));

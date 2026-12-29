@@ -4,6 +4,7 @@ package org.thingsboard.server.service.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.springframework.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,6 +60,8 @@ import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
@@ -170,8 +173,9 @@ class DefaultTbAiServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"400, BAD_REQUEST_PARAMS", "413, BAD_REQUEST_PARAMS", "403, GENERAL", "404, ITEM_NOT_FOUND",
-            "409, VERSION_CONFLICT", "429, TOO_MANY_REQUESTS", "401, GENERAL", "500, GENERAL", "0, GENERAL"})
+    @CsvSource({"400, BAD_REQUEST_PARAMS", "413, BAD_REQUEST_PARAMS", "403, PERMISSION_DENIED", "404, ITEM_NOT_FOUND",
+            "409, VERSION_CONFLICT", "429, TOO_MANY_REQUESTS", "401, PERMISSION_DENIED", "500, GENERAL", "0, GENERAL",
+            "502, SERVICE_UNAVAILABLE", "503, SERVICE_UNAVAILABLE", "504, SERVICE_UNAVAILABLE"})
     void shouldKeepTheStatusOfTheAiService_whenProcessAndResponseIsFailure(int status, ThingsboardErrorCode errorCode) {
         // GIVEN
         given(apiUsageStateService.getApiUsageState(tenantId)).willReturn(enabledApiUsageState());
@@ -189,7 +193,7 @@ class DefaultTbAiServiceTest {
     void shouldReportCreditsThenThrowGeneral_whenProcessAndResponseIsFailure() {
         // GIVEN
         given(apiUsageStateService.getApiUsageState(tenantId)).willReturn(enabledApiUsageState());
-        given(call.apply(any())).willReturn(TbAiResponse.builder().success(false).error("Upstream rejected").creditsUsed(42).build());
+        given(call.apply(any())).willReturn(TbAiResponse.builder().success(false).status(500).error("Upstream rejected").creditsUsed(42).build());
 
         // WHEN
         Throwable thrown = catchThrowable(() -> service.process(call, user, true));
@@ -264,6 +268,19 @@ class DefaultTbAiServiceTest {
     void shouldReflectSettings_whenIsEnabledCalled() {
         assertThat(service.isEnabled()).isTrue();
         assertThat(newService(false, Optional.of(tbAiTokenProvider)).isEnabled()).isFalse();
+    }
+
+    @Test
+    void shouldBeAvailableOnlyWhenEnabledAndTokenPresent() {
+        TbAiTokenProvider withToken = mock(TbAiTokenProvider.class);
+        lenient().when(withToken.isTokenAvailable()).thenReturn(true);
+        TbAiTokenProvider withoutToken = mock(TbAiTokenProvider.class);
+        lenient().when(withoutToken.isTokenAvailable()).thenReturn(false);
+
+        assertThat(newService(true, Optional.of(withToken)).isAvailable()).isTrue();
+        assertThat(newService(true, Optional.of(withoutToken)).isAvailable()).isFalse();
+        assertThat(newService(true, Optional.empty()).isAvailable()).isFalse();
+        assertThat(newService(false, Optional.of(withToken)).isAvailable()).isFalse();
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -493,12 +510,12 @@ class DefaultTbAiServiceTest {
     static List<Arguments> upstreamErrors() {
         return List.of(
                 // PE-side inactivity timeout from the .timeout(...) operator
-                arguments(new TimeoutException("inactivity"), "Request timed out"),
+                arguments(new TimeoutException("inactivity"), TbAiOperations.TIMED_OUT_MESSAGE),
                 // the AI channel cannot be opened or closed before the turn started
-                arguments(new TbAiChannelUnavailableException("Connection refused", null), "Service unavailable"),
+                arguments(new TbAiChannelUnavailableException("Connection refused", null), TbAiOperations.UNAVAILABLE_MESSAGE),
                 // the channel handshake was refused: the reason phrase is shown
-                arguments(new TbAiChannelRejectedException("Unauthorized"), "Unauthorized"),
-                arguments(new TbAiChannelRejectedException("Forbidden"), "Forbidden"),
+                arguments(new TbAiChannelRejectedException(HttpStatus.UNAUTHORIZED), "Unauthorized"),
+                arguments(new TbAiChannelRejectedException(HttpStatus.FORBIDDEN), "Forbidden"),
                 // any other unexpected throwable
                 arguments(new RuntimeException("boom"), "Internal error")
         );

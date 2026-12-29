@@ -34,6 +34,11 @@ public interface TbAiService {
 
     boolean isEnabled();
 
+    /**
+     * Whether AI features can actually be used: they are enabled and there is a token to call the AI service with.
+     */
+    boolean isAvailable();
+
     ApiUsageInfo getApiUsageInfo(SecurityUser user);
 
     @FunctionalInterface
