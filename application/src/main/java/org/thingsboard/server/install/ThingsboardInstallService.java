@@ -214,7 +214,7 @@ public class ThingsboardInstallService {
                 entityDatabaseSchemaService.generateClusterIdIfNotExist(); //Need for offline build
                 log.info("Installation finished successfully!");
             }
-        } catch (Exception e) {
+        } catch (Throwable e) {
             log.error("Unexpected error during ThingsBoard Edge installation!", e);
             throw new ThingsboardInstallException("Unexpected error during ThingsBoard Edge installation!", e);
         } finally {

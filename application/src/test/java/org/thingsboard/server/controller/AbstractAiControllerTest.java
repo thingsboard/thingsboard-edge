@@ -39,6 +39,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 @TestPropertySource(properties = {
+        "ai.enabled=true", // disabled by default on Edge
         // base64-encoded ASCII "shared-test-jwt-signing-key-for-ai-controller-tests-not-secret!!"
         // (64 bytes — required minimum for HS512; tests only JWT.decode(), never verify the signature)
         "ai.jwt.signing_key=c2hhcmVkLXRlc3Qtand0LXNpZ25pbmcta2V5LWZvci1haS1jb250cm9sbGVyLXRlc3RzLW5vdC1zZWNyZXQhIQ=="
