@@ -266,6 +266,9 @@
                 <configuration>
                     <excludes>
                         <exclude>**/nosql/*Test.java</exclude>
+                        <!-- edge-only: Citus is not supported on Edge. To run one of these tests, pass it with -Dtest -->
+                        <exclude>**/*Citus*Test.java</exclude>
+                        <exclude>**/citus/**</exclude>
                     </excludes>
                     <includes>
                         <include>**/*Test.java</include>
