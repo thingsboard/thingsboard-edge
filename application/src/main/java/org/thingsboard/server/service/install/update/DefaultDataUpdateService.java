@@ -106,6 +106,7 @@ public class DefaultDataUpdateService implements DataUpdateService {
     private final DbUpgradeExecutorService executorService;
     private final DatabaseSchemaSettingsService schemaSettingsService;
     private final MigrationService migrationService;
+    private final CustomerGatewayHistoryResolver customerGatewayHistoryResolver;
 
     // edge-only: for case "edge" in updateData
     private final TenantService tenantService;
@@ -114,6 +115,8 @@ public class DefaultDataUpdateService implements DataUpdateService {
     public void updateData(boolean fromCe) throws Exception {
         log.info("Updating data ...");
         if (fromCe) {
+            // Must run before the conversion, which makes every device tenant-owned and erases the customer this check needs
+            customerGatewayHistoryResolver.resolveBeforeCeConversion();
             updateDataFromCe();
         }
         //TODO: should be cleaned after each release

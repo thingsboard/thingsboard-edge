@@ -119,7 +119,7 @@
       "path": "application/src/test/java/org/thingsboard/server/service/install/update/DefaultDataUpdateServiceTest.java",
       "header": "busl",
       "reason": "CE deleted its DefaultDataUpdateServiceTest (version 3.3.0 device profile conversion tests) in ba440ba7c1f. PE recreated a test at the same path in cdae38adc6b with entirely new content covering the CE-to-PE upgrade chain; nothing of the CE file (last CE version 40527f3da02^1, blob abfab844917) remains beyond the class name.",
-      "contentHash": "sha256:5253f235eb7a10ab9139a433bdac751186c7d19917c29df5bd886cebe926290c"
+      "contentHash": "sha256:97ddf0ceec192e43fd832c62257f90421151f27df6a3e22d31cf1ac7e2b39a6b"
     },
     {
       "path": "application/src/test/java/org/thingsboard/server/service/integration/rpc/IntegrationRpcSslTest.java",
@@ -408,18 +408,6 @@
       "contentHash": "sha256:721cdcc847b081d0b06ce949f8431ffc7e6ab0fb7e3eca3d0e11f4420aa2d354",
       "header": "apache",
       "reason": "Retained CE file. Added by CE commit 215c5dbb966 (2025-04-23, 'Jobs'), deleted by CE commit 44a4d9d6904 (2025-04-30) before reaching the CE first-parent history, then re-added by PE commit 5ddfb54aadd with a body identical to the last CE version (blob 2d756f6d53feb88b834809aef855403bd7ab826d). Absence from the selected CE tree does not change origin; the unmodified body takes the Apache header. Maintainer rule (2026-09-09): a file that exists in CE and carries PE changes is modified CE; a file that does not exist in CE and implements a PE feature is PE-only, however closely it resembles a CE file. [Provenance decision reused verbatim from the thingsboard-pe lts-4.2 curation for this same path; confirmed here that the path is absent from thingsboard-edge lts-4.2.]"
-    },
-    {
-      "path": "common/data/src/main/java/org/thingsboard/server/common/data/menu/CustomMenuConfig.java",
-      "header": "busl",
-      "reason": "PE-specific data/configuration type CustomMenuConfig.java. Reviewed fields, type discriminators and serialization hooks describe PE entities or PE behavior; matching CE types supply only the common DTO/interface pattern. Resolved as PE-authored consistently with the maintainer decision for PE entity wrappers. Reviewed candidate common/data/src/main/java/org/thingsboard/server/common/data/mobile/layout/MobileLayoutConfig.java at 0d3b41e002f958887a317ca8366fdc4efa549058 (blob 8cf0bfb6182c8d094f765109db4e901222cb6448).",
-      "contentHash": "sha256:8dd8c85820f87b3a6c97440bf3df112e4f5f74f109ced154d2a129ac89f54147"
-    },
-    {
-      "path": "common/data/src/main/java/org/thingsboard/server/common/data/menu/MenuItem.java",
-      "header": "busl",
-      "reason": "PE custom menu model interface introduced in 2eb81a2baa9 alongside CustomMenuConfig. The candidate CE DeviceConfiguration.java matches only on Jackson polymorphism annotations, not on the menu model. Reviewed candidate at 317a75614137ab5ddd1aecef1abd4c2fcdcb8710 (blob 6fe689d17c0).",
-      "contentHash": "sha256:da19b1162913a636119fcc953d6366b990d24a6fda8df540497653bb317407b0"
     },
     {
       "path": "common/data/src/main/java/org/thingsboard/server/common/data/notification/info/AiCreditsLimitIncreaseRequestNotificationInfo.java",

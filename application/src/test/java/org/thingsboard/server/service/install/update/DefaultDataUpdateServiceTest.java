@@ -90,6 +90,8 @@ class DefaultDataUpdateServiceTest {
     private DatabaseSchemaSettingsService schemaSettingsService;
     @Mock
     private MigrationService migrationService;
+    @Mock
+    private CustomerGatewayHistoryResolver customerGatewayHistoryResolver;
 
     @InjectMocks
     private DefaultDataUpdateService service;
@@ -100,7 +102,8 @@ class DefaultDataUpdateServiceTest {
 
         service.updateData(true);
 
-        InOrder inOrder = inOrder(tenantService, migrationService);
+        InOrder inOrder = inOrder(customerGatewayHistoryResolver, tenantService, migrationService);
+        inOrder.verify(customerGatewayHistoryResolver).resolveBeforeCeConversion();
         // edge-only: calls(1), not atLeastOnce() - the edge full sync updater lists the tenants again after the
         // migrations, and a greedy atLeastOnce() would consume that call too
         inOrder.verify(tenantService, calls(1)).findTenants(any(PageLink.class));
@@ -119,6 +122,7 @@ class DefaultDataUpdateServiceTest {
         inOrder.verify(migrationService).runDataMigrations(DB_VERSION, PACKAGE_VERSION, false);
         inOrder.verify(tenantService).findTenants(any(PageLink.class));
         verify(tenantService, times(1)).findTenants(any(PageLink.class));
+        verify(customerGatewayHistoryResolver, never()).resolveBeforeCeConversion();
     }
 
     @Test
