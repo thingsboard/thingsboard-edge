@@ -3,6 +3,7 @@
 package org.thingsboard.server.controller;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.Loader;
@@ -1169,6 +1170,11 @@ public class ReportControllerTest extends AbstractControllerTest {
                         device.getName(),
                         "false"));
             }
+        }
+        // the "active" attribute is saved asynchronously after the device is created
+        for (Device device : devices) {
+            await().atMost(TIMEOUT, TimeUnit.SECONDS).until(() ->
+                    !doGetAsync("/api/plugins/telemetry/DEVICE/" + device.getId() + "/values/attributes/SERVER_SCOPE?keys=active", JsonNode.class).isEmpty());
         }
         return expectedLines;
     }

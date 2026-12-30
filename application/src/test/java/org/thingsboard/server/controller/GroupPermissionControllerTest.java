@@ -3,12 +3,12 @@
 package org.thingsboard.server.controller;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.testcontainers.shaded.org.apache.commons.lang3.RandomStringUtils;
 import org.thingsboard.server.common.data.Customer;
 import org.thingsboard.server.common.data.EntityType;
 import org.thingsboard.server.common.data.Tenant;
@@ -450,6 +450,8 @@ public class GroupPermissionControllerTest extends AbstractControllerTest {
     @Test
     public void testPublicGroupPermissionIsNotUpdatable() throws Exception {
         loginTenantAdmin();
+        // edge: workaround for tests - create a public customer
+        doPost("/api/customer/public");
         EntityGroup deviceGroup = saveDeviceGroup("Public devices");
         doPost("/api/entityGroup/" + deviceGroup.getUuidId() + "/makePublic").andExpect(status().isOk());
         List<GroupPermissionInfo> permissions = doGetTyped("/api/entityGroup/" + deviceGroup.getUuidId() + "/groupPermissions",
